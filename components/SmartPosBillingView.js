@@ -381,9 +381,6 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
         ${Math.abs(roundOff) >= 0.01 ? `<div class="row"><span>Round Off</span><span>${roundOff >= 0 ? "+" : ""}₹${roundOff.toFixed(2)}</span></div>` : ""}
         <div class="solid"></div>
         <div class="grand"><span>GRAND TOTAL</span><span>₹${finalPrintTotal.toFixed(2)}</span></div>
-        <div class="solid"></div>
-        <div class="row"><span>Paid (${String(ord.paymentMethod || "PENDING").toUpperCase()})</span><span>₹${paidAmt.toFixed(2)}</span></div>
-        ${balanceDue > 0.01 ? `<div class="row bold"><span>Balance Due</span><span>₹${balanceDue.toFixed(2)}</span></div>` : ""}
         <div class="line"></div>
         <div class="center" style="margin-top:6px">
           <div class="bold">Thank you for dining with us!</div>
