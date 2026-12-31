@@ -70,6 +70,7 @@ import StaffManagementFullView from "@/components/StaffManagementFullView";
 import CustomerManagementView from "@/components/CustomerManagementView";
 import MarketingWhatsAppView from "@/components/MarketingWhatsAppView";
 import FinanceAccountingView from "@/components/FinanceAccountingView";
+import AntiTheftSecurityView from "@/components/AntiTheftSecurityView";
 import {
   StaffManagementView,
   PayrollView,
@@ -606,7 +607,7 @@ export default function HotelPosDashboard() {
         {tab === "ai" && <ReportsAndAiView mode="ai" />}
         {tab === "offline" && <OfflineBillingView />}
         {tab === "integrations" && <ConfigSectionView section="integrations" />}
-        {tab === "audit" && <AuditTrailView />}
+        {tab === "audit" && <AntiTheftSecurityView />}
         {tab === "outlets" && <OutletsManagerView />}
         {tab === "account" && <AccountSecurityView user={user} onUserUpdated={(u) => setUser(u)} />}
 
