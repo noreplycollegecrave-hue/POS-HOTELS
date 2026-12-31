@@ -43,6 +43,8 @@ import {
   FlaskConical,
   Truck,
   CreditCard,
+  CalendarClock,
+  ShieldCheck,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { hotelApi } from "@/lib/hotelApi";
@@ -74,6 +76,8 @@ import FinanceAccountingView from "@/components/FinanceAccountingView";
 import AntiTheftSecurityView from "@/components/AntiTheftSecurityView";
 import ReportsAnalyticsView from "@/components/ReportsAnalyticsView";
 import SubscriptionSettingsView from "@/components/SubscriptionSettingsView";
+import { DeliveryExecutiveView, ReceptionistView, RoleMatrixView } from "@/components/StaffRoleViews";
+import { POS_ROLES, getRoleConfig, canRoleAccessTab } from "@/lib/posRoles";
 import {
   StaffManagementView,
   PayrollView,
@@ -108,6 +112,9 @@ export default function HotelPosDashboard() {
   const [orders, setOrders] = useState([]);
   const [outletsList, setOutletsList] = useState([]);
   const [selectedOutletId, setSelectedOutletId] = useState("all");
+  const [activeRole, setActiveRole] = useState("owner");
+  const [customPermissions, setCustomPermissions] = useState(null);
+  const [activeStaffName, setActiveStaffName] = useState(null);
   const [online, setOnline] = useState(true);
 
   // POS cart state
@@ -378,6 +385,8 @@ export default function HotelPosDashboard() {
       items: [
         { id: "qr", label: "QR Ordering", icon: QrCode, show: isFeatureOn("qrOrdering") },
         { id: "online", label: "Online Ordering", icon: Globe, show: isFeatureOn("onlineOrdering") },
+        { id: "deliveries", label: "Deliveries", icon: Truck, show: true },
+        { id: "reservations", label: "Reservations", icon: CalendarClock, show: true },
         { id: "whatsapp", label: "WhatsApp Auto", icon: MessageSquareText, show: isFeatureOn("whatsappReports") },
         { id: "integrations", label: "Integrations", icon: PlugZap, show: isFeatureOn("thirdPartyIntegrations") },
       ],
@@ -405,6 +414,7 @@ export default function HotelPosDashboard() {
       label: "Team & Security",
       items: [
         { id: "staff", label: "Staff", icon: Users2, show: isFeatureOn("staffManagement") },
+        { id: "roles", label: "Roles & Access", icon: ShieldCheck, show: true },
         { id: "payroll", label: "Payroll", icon: Wallet, show: isFeatureOn("payroll") },
         { id: "audit", label: "Anti-Theft Log", icon: ShieldAlert, show: true },
       ],
@@ -420,8 +430,20 @@ export default function HotelPosDashboard() {
       ],
     },
   ]
-    .map((g) => ({ ...g, items: g.items.filter((i) => i.show) }))
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((i) => i.show && canRoleAccessTab(i.id, activeRole, customPermissions)),
+    }))
     .filter((g) => g.items.length > 0);
+
+  const handleSwitchRole = (roleId, perms = null, staffName = null) => {
+    setActiveRole(roleId);
+    setCustomPermissions(perms);
+    setActiveStaffName(staffName);
+    const cfg = getRoleConfig(roleId, perms);
+    if (cfg?.defaultTab) setTab(cfg.defaultTab);
+    toast.success(`Switched to ${staffName ? `${staffName} (${cfg.label})` : cfg.label}`);
+  };
 
   const tabs = navGroups.flatMap((g) => g.items);
   const activeTabLabel = tabs.find((t) => t.id === tab)?.label || "Dashboard";
@@ -463,6 +485,22 @@ export default function HotelPosDashboard() {
           <WifiOff className="w-3.5 h-3.5 flex-shrink-0" /> Offline Mode — Reconnect to sync
         </div>
       )}
+
+      {/* Live Role-wise Access Switcher */}
+      <div className="px-3 pt-2 pb-1">
+        <label className="block text-[9px] font-black uppercase text-slate-400 mb-1">
+          Staff Role View {activeStaffName ? `(${activeStaffName})` : ""}
+        </label>
+        <select
+          value={activeRole}
+          onChange={(e) => handleSwitchRole(e.target.value, null, null)}
+          className="w-full px-2.5 py-1.5 text-[11px] font-bold bg-orange-50 border border-orange-200 text-orange-800 rounded-xl cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+        >
+          {POS_ROLES.map((r) => (
+            <option key={r.id} value={r.id}>{r.label}</option>
+          ))}
+        </select>
+      </div>
 
       {/* Live Outlet Switcher */}
       {outletsList.length > 0 && (
@@ -613,6 +651,17 @@ export default function HotelPosDashboard() {
         {tab === "integrations" && <ConfigSectionView section="integrations" />}
         {tab === "audit" && <AntiTheftSecurityView />}
         {tab === "outlets" && <OutletsManagerView />}
+        {tab === "deliveries" && <DeliveryExecutiveView />}
+        {tab === "reservations" && <ReceptionistView />}
+        {tab === "roles" && (
+          <RoleMatrixView
+            activeRole={activeRole}
+            onSwitchRole={(r) => handleSwitchRole(r, null, null)}
+            onPinLoginSuccess={(staff) =>
+              handleSwitchRole(staff.roleKey || "custom", staff.customPermissions || null, staff.name)
+            }
+          />
+        )}
         {tab === "subscription" && <SubscriptionSettingsView />}
         {tab === "account" && <AccountSecurityView user={user} onUserUpdated={(u) => setUser(u)} />}
 
