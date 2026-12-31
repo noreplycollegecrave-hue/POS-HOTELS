@@ -57,6 +57,7 @@ import OutletsManagerView from "@/components/OutletsManagerView";
 import BusinessSettingsView from "@/components/BusinessSettingsView";
 import SmartPosBillingView from "@/components/SmartPosBillingView";
 import OrderManagementView from "@/components/OrderManagementView";
+import TablesAndFloorView from "@/components/TablesAndFloorView";
 import {
   StaffManagementView,
   PayrollView,
@@ -561,7 +562,7 @@ export default function HotelPosDashboard() {
 
       <main className="flex-1 min-w-0 p-3 sm:p-5 lg:p-6 overflow-x-hidden">
         {tab === "dashboard" && <RmsDashboardView data={dashboard} onRefresh={loadAll} />}
-        {tab === "tables" && <TablesFloorView />}
+        {tab === "tables" && <TablesAndFloorView />}
         {tab === "inventory" && <InventoryView />}
         {tab === "expenses" && <ExpensesView />}
         {tab === "shifts" && <ShiftsView />}
