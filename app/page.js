@@ -502,20 +502,6 @@ export default function HotelPosDashboard() {
         </div>
         <div className="min-w-0">
           <h1 className="text-sm font-black text-slate-900 truncate">{hotel?.name || "My Restaurant"}</h1>
-          {hotel?.slug || hotel?.id ? (
-            <button
-              type="button"
-              onClick={() => {
-                const s = hotel?.slug || hotel?.id;
-                navigator.clipboard.writeText(`https://pos.collegecrave.in/${s}`);
-                toast.success(`Copied portal URL /${s}`);
-              }}
-              title="Click to copy your Hotel Portal link"
-              className="text-[9px] font-mono font-bold text-orange-600 hover:underline truncate max-w-[140px] block cursor-pointer"
-            >
-              /{hotel?.slug || hotel?.id}
-            </button>
-          ) : null}
           <p className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
             <BadgeCheck className="w-3 h-3 flex-shrink-0" />
             <span>Verified</span>
