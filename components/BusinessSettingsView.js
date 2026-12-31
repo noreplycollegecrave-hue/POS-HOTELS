@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import {
   Building2,
@@ -151,7 +151,10 @@ function DocumentUploadBox({ label, value, fileName, onUpload, onClear }) {
 }
 
 export default function BusinessSettingsView({ hotel, onSaved }) {
-  const [form, setForm] = useState({
+  const isDirtyRef = useRef(false);
+  const initializedHotelIdRef = useRef(null);
+  const [hasUnsaved, setHasUnsaved] = useState(false);
+  const [form, setFormState] = useState({
     name: "",
     slug: "",
     description: "",
@@ -185,6 +188,12 @@ export default function BusinessSettingsView({ hotel, onSaved }) {
   const [slugStatus, setSlugStatus] = useState(null);
   const [checkingSlug, setCheckingSlug] = useState(false);
   const [docNames, setDocNames] = useState({ gst: "", fssai: "" });
+
+  const setForm = (updater) => {
+    isDirtyRef.current = true;
+    setHasUnsaved(true);
+    setFormState(updater);
+  };
 
   const handleDocUpload = async (field, e) => {
     const file = e.target.files?.[0];
@@ -226,7 +235,11 @@ export default function BusinessSettingsView({ hotel, onSaved }) {
 
   useEffect(() => {
     if (!hotel) return;
-    setForm({
+    // Never overwrite user edits during live 8s polling
+    const isNewHotel = initializedHotelIdRef.current !== hotel.id;
+    if (!isNewHotel && isDirtyRef.current) return;
+    initializedHotelIdRef.current = hotel.id;
+    setFormState({
       name: hotel.name || "",
       slug: hotel.slug || "",
       description: hotel.description || "",
@@ -279,6 +292,8 @@ export default function BusinessSettingsView({ hotel, onSaved }) {
     try {
       const res = await hotelApi.patch("/hotel", form);
       if (onSaved && res.data?.data?.hotel) onSaved(res.data.data.hotel);
+      isDirtyRef.current = false;
+      setHasUnsaved(false);
       toast.success("Business profile & settings saved!");
     } catch (err) {
       toast.error(err?.response?.data?.message || "Failed to save settings");
@@ -294,13 +309,20 @@ export default function BusinessSettingsView({ hotel, onSaved }) {
           <h2 className="text-xl font-black text-slate-900">Business Profile &amp; Settings</h2>
           <p className="text-slate-500">Branding, address, compliance docs, bank account, hours &amp; holidays.</p>
         </div>
-        <button
-          type="submit"
-          disabled={saving}
-          className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-        >
-          <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save All Settings"}
-        </button>
+        <div className="flex items-center gap-2">
+          {hasUnsaved && (
+            <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-black uppercase">
+              Unsaved Changes
+            </span>
+          )}
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+          >
+            <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save All Settings"}
+          </button>
+        </div>
       </div>
 
       {/* Custom Unique Portal URL / Slug */}
