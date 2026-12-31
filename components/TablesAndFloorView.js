@@ -70,7 +70,15 @@ export default function TablesAndFloorView() {
     }
   }, []);
 
-  useEffect(() => { loadTables(); }, [loadTables]);
+  useEffect(() => {
+    loadTables();
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible" && navigator.onLine) {
+        loadTables();
+      }
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [loadTables]);
 
   const saveWaitlist = (next) => {
     setWaitlist(next);
