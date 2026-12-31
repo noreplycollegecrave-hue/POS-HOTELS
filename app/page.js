@@ -79,6 +79,7 @@ import ReportsAnalyticsView from "@/components/ReportsAnalyticsView";
 import SubscriptionSettingsView from "@/components/SubscriptionSettingsView";
 import { DeliveryExecutiveView, ReceptionistView, RoleMatrixView } from "@/components/StaffRoleViews";
 import HotelPmsView from "@/components/HotelPmsView";
+import QrManagerView from "@/components/QrManagerView";
 import { POS_ROLES, getRoleConfig, canRoleAccessTab } from "@/lib/posRoles";
 import {
   StaffManagementView,
@@ -702,7 +703,7 @@ export default function HotelPosDashboard() {
         {tab === "expenses" && <FinanceAccountingView />}
         {tab === "shifts" && <ShiftsView />}
         {tab === "crm" && <CustomerManagementView />}
-        {tab === "qr" && <ConfigSectionView section="qrOrdering" />}
+        {tab === "qr" && <QrManagerView hotel={hotel} orders={orders} onRefresh={loadAll} />}
         {tab === "online" && <ConfigSectionView section="onlineOrdering" />}
         {tab === "whatsapp" && <MarketingWhatsAppView />}
         {tab === "staff" && <StaffManagementFullView />}

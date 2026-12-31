@@ -22,6 +22,8 @@ const inr = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractio
 export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
   const searchParams = useSearchParams();
   const tableParam = searchParams.get("table") || "";
+  const roomParam = searchParams.get("room") || "";
+  const typeParam = searchParams.get("type") || (roomParam ? "room" : "table");
 
   const [loading, setLoading] = useState(true);
   const [hotel, setHotel] = useState(null);
@@ -30,10 +32,16 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
   const [category, setCategory] = useState("All");
   const [vegOnly, setVegOnly] = useState(false);
   const [cart, setCart] = useState({});
-  const [orderType, setOrderType] = useState(mode === "online" ? "online" : "qr");
+  const [orderType, setOrderType] = useState(
+    mode === "online" ? "online" : typeParam === "room" ? "room_service" : "qr"
+  );
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
   const [table, setTable] = useState(tableParam || "T1");
+  const [room] = useState(roomParam || "");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
   const [placing, setPlacing] = useState(false);
@@ -113,10 +121,39 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
   const cartItems = Object.values(cart);
   const total = cartItems.reduce((s, i) => s + Number(i.price || 0) * i.quantity, 0);
 
+  const sendOrderOtp = async () => {
+    const clean = guestPhone.replace(/\D/g, "");
+    if (clean.length < 10) return flash("Enter valid 10-digit WhatsApp number");
+    setSendingOtp(true);
+    try {
+      const r = await fetch(`${API_BASE}/api/hotel-pos/public/${hotelId}/otp/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: guestPhone }),
+      });
+      const json = await r.json();
+      if (!r.ok) return flash(json?.message || "Failed to send OTP");
+      setOtpSent(true);
+      flash(json?.data?.message || "OTP sent to your WhatsApp!");
+    } catch {
+      flash("Could not send OTP");
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
   const placeOrder = async () => {
     if (cartItems.length === 0 || placing) return;
     if (mode === "online" && orderType === "online" && !address.trim()) {
       return flash("Please enter delivery address");
+    }
+    if (mode === "qr") {
+      if (guestPhone.replace(/\D/g, "").length < 10) {
+        return flash("Please enter your WhatsApp number");
+      }
+      if (!otpSent || otp.trim().length !== 6) {
+        return flash("Verify your WhatsApp 6-digit OTP first");
+      }
     }
     setPlacing(true);
     try {
@@ -126,10 +163,12 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
         body: JSON.stringify({
           items: cartItems.map((i) => ({ menuItemId: i.id, quantity: i.quantity })),
           orderType,
-          table: mode === "qr" ? table : "",
+          table: mode === "qr" && !room ? table : "",
+          room: mode === "qr" && room ? room : "",
           deliveryAddress: mode === "online" ? address : "",
           guestName: guestName.trim() || "Guest",
           guestPhone: guestPhone.trim(),
+          otp: mode === "qr" ? otp.trim() : "",
           note: note.trim(),
         }),
       });
@@ -137,6 +176,8 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
       if (!r.ok) return flash(json?.message || "Order failed");
       setTrackedOrder(json.data.order);
       setCart({});
+      setOtp("");
+      setOtpSent(false);
       flash(`Order #${json.data.order.orderNumber} sent to kitchen!`);
     } catch {
       flash("Network error placing order");
@@ -150,7 +191,7 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
       const r = await fetch(`${API_BASE}/api/hotel-pos/public/${hotelId}/service-request`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ table, type }),
+        body: JSON.stringify({ table: room ? `Room ${room}` : table, type }),
       });
       if (r.ok) flash(`${label} sent to staff!`);
     } catch {
@@ -189,7 +230,7 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
             </p>
           </div>
           <div className="bg-white/20 backdrop-blur px-3 py-1.5 rounded-xl text-xs font-black">
-            {mode === "qr" ? `Table ${table}` : "Online Order"}
+            {mode === "qr" ? (room ? `Room ${room}` : `Table ${table}`) : "Online Order"}
           </div>
         </div>
       </div>
@@ -320,13 +361,42 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
         {/* Checkout Details when Cart has items */}
         {cartItems.length > 0 && (
           <div className="bg-white rounded-2xl border border-orange-200 p-4 space-y-2.5 text-xs">
-            <h3 className="font-black text-sm text-slate-900">Your Details</h3>
+            <h3 className="font-black text-sm text-slate-900">
+              {mode === "qr" ? "Verify WhatsApp & Place Order" : "Your Details"}
+            </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input placeholder="Your Name" className="rounded-xl border border-slate-200 px-3 py-2" value={guestName} onChange={(e) => setGuestName(e.target.value)} />
-              <input placeholder="Mobile Number" className="rounded-xl border border-slate-200 px-3 py-2" value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} />
+              <div className="flex gap-1.5">
+                <input placeholder="WhatsApp Number *" className="flex-1 rounded-xl border border-slate-200 px-3 py-2" value={guestPhone} onChange={(e) => { setGuestPhone(e.target.value); setOtpSent(false); }} />
+                {mode === "qr" && (
+                  <button
+                    type="button"
+                    onClick={sendOrderOtp}
+                    disabled={sendingOtp}
+                    className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold whitespace-nowrap cursor-pointer"
+                  >
+                    {sendingOtp ? "..." : otpSent ? "Resend" : "Send OTP"}
+                  </button>
+                )}
+              </div>
             </div>
+            {mode === "qr" && otpSent && (
+              <input
+                maxLength={6}
+                placeholder="Enter 6-digit WhatsApp OTP *"
+                className="w-full rounded-xl border border-emerald-300 bg-emerald-50/50 px-3 py-2 font-mono font-bold tracking-widest text-center text-sm"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+              />
+            )}
             {mode === "qr" ? (
-              <input placeholder="Table Number (e.g. T1)" className="w-full rounded-xl border border-slate-200 px-3 py-2" value={table} onChange={(e) => setTable(e.target.value)} />
+              <input
+                readOnly={Boolean(room)}
+                placeholder="Table / Room"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 bg-slate-50 font-bold"
+                value={room ? `Room ${room}` : table}
+                onChange={(e) => !room && setTable(e.target.value)}
+              />
             ) : orderType === "online" ? (
               <input required placeholder="Delivery Address" className="w-full rounded-xl border border-slate-200 px-3 py-2" value={address} onChange={(e) => setAddress(e.target.value)} />
             ) : null}
