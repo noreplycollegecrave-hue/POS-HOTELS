@@ -84,7 +84,7 @@ export default function HotelPosDashboard() {
     try {
       const meRes = await hotelApi.get("/auth/me");
       const meData = meRes.data?.data || meRes.data;
-      if (!meData?.user?.phoneVerified) {
+      if (!meData?.user?.phoneVerified || !meData?.user?.googleLinked) {
         setHotelSession(getHotelToken(), meData.user);
         router.replace("/verify-whatsapp");
         return;
