@@ -330,7 +330,7 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
           ${hotel?.email ? `<div>${hotel.email}</div>` : ""}
           ${hotel?.gstNumber ? `<div class="bold">GSTIN: ${hotel.gstNumber}</div>` : ""}
           ${hotel?.fssaiNumber ? `<div>FSSAI: ${hotel.fssaiNumber}</div>` : ""}
-          <div class="badge">${isPaid ? (isReprint ? "DUPLICATE PAID RECEIPT" : "TAX INVOICE - PAID") : "PROFORMA BILL - UNPAID"}</div>
+          <div class="badge">${isPaid ? "TAX INVOICE - PAID" : "PROFORMA BILL - UNPAID"}</div>
         </div>
         <div class="line"></div>
         <div class="row"><span>Bill #: <b>${ord.orderNumber || "-"}</b></span><span><b>${sourceLabel}</b></span></div>
