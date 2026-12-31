@@ -27,6 +27,15 @@ import {
   XCircle,
   UserCog,
   Store,
+  QrCode,
+  Globe,
+  MessageSquareText,
+  Users2,
+  Wallet,
+  Gift,
+  BarChart3,
+  Sparkles,
+  PlugZap,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { hotelApi } from "@/lib/hotelApi";
@@ -42,6 +51,14 @@ import {
 } from "@/components/RmsOperationsViews";
 import AccountSecurityView from "@/components/AccountSecurityView";
 import OutletsManagerView from "@/components/OutletsManagerView";
+import {
+  StaffManagementView,
+  PayrollView,
+  LoyaltyView,
+  ConfigSectionView,
+  ReportsAndAiView,
+  OfflineBillingView,
+} from "@/components/FeatureModulesViews";
 
 export default function HotelPosDashboard() {
   const router = useRouter();
@@ -288,8 +305,18 @@ export default function HotelPosDashboard() {
     { id: "expenses", label: "Expenses", icon: ReceiptText, show: isFeatureOn("expenses") },
     { id: "shifts", label: "Cash & Shifts", icon: Banknote, show: isFeatureOn("shifts") },
     { id: "crm", label: "Customers CRM", icon: Users, show: isFeatureOn("crm") },
+    { id: "qr", label: "QR Ordering", icon: QrCode, show: isFeatureOn("qrOrdering") },
+    { id: "online", label: "Online Ordering", icon: Globe, show: isFeatureOn("onlineOrdering") },
+    { id: "whatsapp", label: "WhatsApp Auto", icon: MessageSquareText, show: isFeatureOn("whatsappReports") },
+    { id: "staff", label: "Staff", icon: Users2, show: isFeatureOn("staffManagement") },
+    { id: "payroll", label: "Payroll", icon: Wallet, show: isFeatureOn("payroll") },
+    { id: "loyalty", label: "Loyalty", icon: Gift, show: isFeatureOn("loyalty") },
+    { id: "reports", label: "Advanced Reports", icon: BarChart3, show: isFeatureOn("advancedReports") },
+    { id: "ai", label: "AI Features", icon: Sparkles, show: isFeatureOn("aiAnalytics") },
+    { id: "offline", label: "Offline Billing", icon: WifiOff, show: isFeatureOn("offlineBilling") },
+    { id: "integrations", label: "Integrations", icon: PlugZap, show: isFeatureOn("thirdPartyIntegrations") },
     { id: "audit", label: "Anti-Theft Log", icon: ShieldAlert, show: true },
-    { id: "outlets", label: "Outlets", icon: Store, show: true },
+    { id: "outlets", label: "Outlets", icon: Store, show: isFeatureOn("multiOutlet") },
     { id: "account", label: "Account & Security", icon: UserCog, show: true },
     { id: "settings", label: "Settings", icon: Settings, show: true },
   ].filter((t) => t.show);
@@ -351,6 +378,16 @@ export default function HotelPosDashboard() {
         {tab === "expenses" && <ExpensesView />}
         {tab === "shifts" && <ShiftsView />}
         {tab === "crm" && <CustomersCrmView />}
+        {tab === "qr" && <ConfigSectionView section="qrOrdering" />}
+        {tab === "online" && <ConfigSectionView section="onlineOrdering" />}
+        {tab === "whatsapp" && <ConfigSectionView section="whatsappAutomation" />}
+        {tab === "staff" && <StaffManagementView />}
+        {tab === "payroll" && <PayrollView />}
+        {tab === "loyalty" && <LoyaltyView />}
+        {tab === "reports" && <ReportsAndAiView mode="reports" />}
+        {tab === "ai" && <ReportsAndAiView mode="ai" />}
+        {tab === "offline" && <OfflineBillingView />}
+        {tab === "integrations" && <ConfigSectionView section="integrations" />}
         {tab === "audit" && <AuditTrailView />}
         {tab === "outlets" && <OutletsManagerView />}
         {tab === "account" && <AccountSecurityView user={user} onUserUpdated={(u) => setUser(u)} />}
