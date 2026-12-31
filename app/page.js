@@ -39,6 +39,7 @@ import {
   ChevronDown,
   Menu,
   X,
+  Flame,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { hotelApi } from "@/lib/hotelApi";
@@ -59,6 +60,7 @@ import SmartPosBillingView from "@/components/SmartPosBillingView";
 import OrderManagementView from "@/components/OrderManagementView";
 import TablesAndFloorView from "@/components/TablesAndFloorView";
 import MenuManagementView from "@/components/MenuManagementView";
+import KitchenManagementView from "@/components/KitchenManagementView";
 import {
   StaffManagementView,
   PayrollView,
@@ -342,6 +344,7 @@ export default function HotelPosDashboard() {
       items: [
         { id: "pos", label: "Smart POS", icon: ShoppingCart, show: isFeatureOn("pos") },
         { id: "orders", label: "Orders & KDS", icon: ChefHat, show: isFeatureOn("kot") || isFeatureOn("kds") },
+        { id: "kitchen", label: "Kitchen & Printers", icon: Flame, show: isFeatureOn("kot") || isFeatureOn("kds") },
         { id: "tables", label: "Tables & Floor", icon: Grid2x2, show: isFeatureOn("tables") },
         { id: "offline", label: "Offline Billing", icon: WifiOff, show: isFeatureOn("offlineBilling") },
       ],
@@ -600,6 +603,9 @@ export default function HotelPosDashboard() {
 
         {tab === "orders" && (
           <OrderManagementView orders={orders} onRefresh={loadAll} />
+        )}
+        {tab === "kitchen" && (
+          <KitchenManagementView orders={orders} onRefresh={loadAll} />
         )}
 
         {tab === "menu" && (
