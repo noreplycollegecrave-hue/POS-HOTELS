@@ -24,6 +24,15 @@ import { hotelApi } from "@/lib/hotelApi";
 const HELD_KEY = "hotel_pos_held_bills";
 const OFFLINE_KEY = "hotel_offline_orders";
 const inr = (n) => `₹${Number(n || 0).toFixed(2)}`;
+const getOrderTotal = (o) => {
+  if (!o) return 0;
+  const direct = Number(o.totalAmount ?? o.total ?? o.subtotal);
+  if (Number.isFinite(direct) && direct > 0) return direct;
+  return (o.items || []).reduce(
+    (s, i) => s + Number(i.lineTotal ?? Number(i.price || 0) * Number(i.quantity || 1)),
+    0
+  );
+};
 
 export default function SmartPosBillingView({ hotel, menu = [], orders = [], onRefresh }) {
   const [search, setSearch] = useState("");
@@ -172,7 +181,7 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
   const sendWhatsAppInvoice = (ord) => {
     const cleanPhone = String(ord.guestPhone || guestPhone || "").replace(/\D/g, "");
     const lines = (ord.items || []).map((i) => `${i.quantity}x ${i.name} = ₹${i.lineTotal ?? Number(i.price || 0) * i.quantity}`).join("\n");
-    const msg = `🧾 *${hotel?.name || "College Crave POS"} — Invoice*\nBill: #${ord.orderNumber || "OFFLINE"}\nGuest: ${ord.guestName || "Guest"}\n\n${lines}\n\n*Total: ₹${ord.totalAmount ?? grandTotal}*\nPayment: ${String(ord.paymentMethod || paymentMethod).toUpperCase()}\nThank you for dining with us! 🙏`;
+    const msg = `🧾 *${hotel?.name || "College Crave POS"} — Invoice*\nBill: #${ord.orderNumber || "OFFLINE"}\nGuest: ${ord.guestName || "Guest"}\n\n${lines}\n\n*Total: ₹${getOrderTotal(ord) || grandTotal}*\nPayment: ${String(ord.paymentMethod || paymentMethod).toUpperCase()}\nThank you for dining with us! 🙏`;
     const url = `https://wa.me/${cleanPhone ? (cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone) : ""}?text=${encodeURIComponent(msg)}`;
     window.open(url, "_blank", "noopener,noreferrer");
   };
@@ -365,7 +374,7 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
                   <div key={o.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <span className="font-mono font-black text-slate-900">#{o.orderNumber}</span>
-                      <span className="ml-2 text-slate-500">{o.guestName} • ₹{o.totalAmount} • <b className="uppercase">{o.paymentStatus}</b></span>
+                      <span className="ml-2 text-slate-500">{o.guestName} • ₹{getOrderTotal(o).toFixed(2)} • <b className="uppercase">{o.paymentStatus}</b></span>
                     </div>
                     <div className="flex gap-1.5">
                       <button onClick={() => setReceipt({ order: o, isReprint: true })} className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer text-[10px]">
@@ -520,7 +529,7 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
             </div>
             <div className="flex justify-between font-black text-sm">
               <span>Total</span>
-              <span>{inr(receipt.order?.totalAmount)}</span>
+              <span>{inr(getOrderTotal(receipt.order))}</span>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-2">
               <button onClick={() => window.print()} className="py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
