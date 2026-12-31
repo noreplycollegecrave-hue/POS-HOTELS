@@ -69,17 +69,17 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
     try {
       setHeldBills(JSON.parse(localStorage.getItem(HELD_KEY) || "[]"));
       setOfflineQueue(JSON.parse(localStorage.getItem(OFFLINE_KEY) || "[]"));
-    } catch {}
+    } catch { }
   }, []);
 
   const persistHeld = (next) => {
     setHeldBills(next);
-    try { localStorage.setItem(HELD_KEY, JSON.stringify(next)); } catch {}
+    try { localStorage.setItem(HELD_KEY, JSON.stringify(next)); } catch { }
   };
 
   const persistOffline = (next) => {
     setOfflineQueue(next);
-    try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(next)); } catch {}
+    try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(next)); } catch { }
   };
 
   const categories = useMemo(() => {
@@ -363,7 +363,7 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
         <div class="line"></div>
         <div class="center" style="margin-top:6px">
           <div class="bold">Thank you for dining with us!</div>
-          <div>Visit Again • Subject to Local Jurisdiction</div>
+          <div>Visit Again</div>
           <div style="font-size:9px;margin-top:3px">Powered by College Crave POS</div>
         </div>
       </body></html>`);
@@ -411,9 +411,8 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
           <button
             key={c}
             onClick={() => setCategory(c)}
-            className={`px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer ${
-              category === c ? "bg-orange-600 text-white" : "bg-white border border-slate-200 text-slate-600"
-            }`}
+            className={`px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer ${category === c ? "bg-orange-600 text-white" : "bg-white border border-slate-200 text-slate-600"
+              }`}
           >
             {c}
           </button>
@@ -433,9 +432,8 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
                   key={item.id}
                   disabled={out}
                   onClick={() => changeQty(item, 1)}
-                  className={`p-3 rounded-2xl border text-left cursor-pointer transition-colors ${
-                    out ? "opacity-50 bg-slate-100" : qty > 0 ? "bg-orange-50 border-orange-400" : "bg-white border-slate-200 hover:border-orange-300"
-                  }`}
+                  className={`p-3 rounded-2xl border text-left cursor-pointer transition-colors ${out ? "opacity-50 bg-slate-100" : qty > 0 ? "bg-orange-50 border-orange-400" : "bg-white border-slate-200 hover:border-orange-300"
+                    }`}
                 >
                   <p className="text-xs font-bold text-slate-900 line-clamp-2">{item.name}</p>
                   <p className="text-sm font-black text-orange-600 mt-1">₹{item.price}</p>
