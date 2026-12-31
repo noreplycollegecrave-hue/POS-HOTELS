@@ -340,9 +340,7 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
                 </div>
 
                 <div className="flex flex-wrap gap-2 text-[11px] font-bold bg-slate-50 p-2 rounded-xl">
-                  <span>Base: <b className="text-orange-600">₹{m.price}</b></span>
-                  <span>Dine-in: ₹{m.dineInPrice ?? m.price}</span>
-                  <span>Delivery: ₹{m.deliveryPrice ?? m.price}</span>
+                  <span>Price: <b className="text-orange-600">₹{m.dineInPrice ?? m.price}</b></span>
                 </div>
 
                 {((m.variants?.length > 0) || (m.addons?.length > 0)) && (
