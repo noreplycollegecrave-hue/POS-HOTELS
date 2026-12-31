@@ -41,6 +41,7 @@ const emptyForm = {
   ingredients: "",
   allergens: "",
   variantsText: "",
+  variantsList: [],
   addonsText: "",
   addonsMode: "auto",
   selectedAddonIds: [],
@@ -110,6 +111,9 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
       ingredients: m.ingredients || "",
       allergens: m.allergens || "",
       variantsText: formatPairs(m.variants),
+      variantsList: Array.isArray(m.variants)
+        ? m.variants.map((v) => ({ name: v.name || "", price: String(v.price ?? "") }))
+        : [],
       addonsText: formatPairs(m.addons),
       addonsMode: m.addonsMode || (m.addons?.some((a) => a.menuItemId) ? "manual" : "auto"),
       selectedAddonIds: Array.isArray(m.addons) ? m.addons.map((a) => a.menuItemId).filter(Boolean) : [],
@@ -184,7 +188,9 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
       scheduleSlot: modal.scheduleSlot,
       ingredients: modal.ingredients.trim(),
       allergens: modal.allergens.trim(),
-      variants: parsePairs(modal.variantsText),
+      variants: (modal.variantsList || [])
+        .map((v) => ({ name: String(v.name || "").trim(), price: Number(v.price || 0) }))
+        .filter((v) => v.name),
       addonsMode: modal.addonsMode || "auto",
       addons: modal.addonsMode === "manual" ? manualAddons : autoSuggestedAddons,
       outletPrices,
@@ -431,7 +437,73 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
                 </select>
               </div>
 
-              <input value={modal.variantsText} onChange={(e) => setModal({ ...modal, variantsText: e.target.value })} placeholder="Variants (e.g. Half:120, Full:220)" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+              {/* Dynamic Multi-Row Variants Builder */}
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase text-slate-600">Variants (Multiple)</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setModal((prev) => ({
+                        ...prev,
+                        variantsList: [...(prev.variantsList || []), { name: "", price: "" }],
+                      }))
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" /> Add Variant
+                  </button>
+                </div>
+                {(modal.variantsList || []).length === 0 ? (
+                  <p className="text-[11px] text-slate-400">No variants added. Click &quot;Add Variant&quot; for Half, Full, Regular, Large, etc.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {(modal.variantsList || []).map((v, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          value={v.name}
+                          onChange={(e) =>
+                            setModal((prev) => {
+                              const next = [...(prev.variantsList || [])];
+                              next[idx] = { ...next[idx], name: e.target.value };
+                              return { ...prev, variantsList: next };
+                            })
+                          }
+                          placeholder="Variant Name (e.g. Half / Large)"
+                          className="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-xl font-bold"
+                        />
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={v.price}
+                          onChange={(e) =>
+                            setModal((prev) => {
+                              const next = [...(prev.variantsList || [])];
+                              next[idx] = { ...next[idx], price: e.target.value };
+                              return { ...prev, variantsList: next };
+                            })
+                          }
+                          placeholder="Price ₹"
+                          className="w-28 px-3 py-1.5 bg-white border border-slate-200 rounded-xl"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setModal((prev) => ({
+                              ...prev,
+                              variantsList: (prev.variantsList || []).filter((_, i) => i !== idx),
+                            }))
+                          }
+                          className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
 
               {/* Menu-Linked Add-ons: Auto Suggest vs Manual Pick from Menu */}
               <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
