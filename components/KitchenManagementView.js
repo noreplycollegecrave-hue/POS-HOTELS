@@ -37,6 +37,7 @@ export default function KitchenManagementView({ orders = [], onRefresh }) {
   const [saving, setSaving] = useState(false);
   const [stationFilter, setStationFilter] = useState("all");
   const [newStation, setNewStation] = useState({ name: "", chef: "", printer: "80mm LAN", categories: "" });
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const loadConfig = useCallback(async () => {
     try {
@@ -46,7 +47,19 @@ export default function KitchenManagementView({ orders = [], onRefresh }) {
     } catch {}
   }, []);
 
-  useEffect(() => { loadConfig(); }, [loadConfig]);
+  useEffect(() => {
+    loadConfig();
+    const tick = setInterval(() => setNowMs(Date.now()), 15000);
+    const sync = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible" && navigator.onLine) {
+        loadConfig();
+      }
+    }, 15000);
+    return () => {
+      clearInterval(tick);
+      clearInterval(sync);
+    };
+  }, [loadConfig]);
 
   const saveConfig = async (nextCfg = cfg) => {
     setSaving(true);
@@ -89,7 +102,6 @@ export default function KitchenManagementView({ orders = [], onRefresh }) {
     }
   };
 
-  const nowMs = Date.now();
   const targetMins = Number(cfg.targetPrepMinutes || 15);
 
   const liveOrders = useMemo(() => {
