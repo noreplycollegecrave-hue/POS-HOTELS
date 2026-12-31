@@ -36,6 +36,7 @@ import {
   BarChart3,
   Sparkles,
   PlugZap,
+  ChevronDown,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { hotelApi } from "@/lib/hotelApi";
@@ -67,6 +68,18 @@ export default function HotelPosDashboard() {
   const [hotel, setHotel] = useState(null);
   const [features, setFeatures] = useState(null);
   const [tab, setTab] = useState("dashboard");
+  const [openGroups, setOpenGroups] = useState({
+    overview: true,
+    billing: true,
+    menu: true,
+    channels: false,
+    growth: false,
+    finance: true,
+    team: false,
+    business: false,
+  });
+  const toggleGroup = (id) =>
+    setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
   const [dashboard, setDashboard] = useState(null);
   const [menu, setMenu] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -295,31 +308,83 @@ export default function HotelPosDashboard() {
     return features[key] !== false;
   };
 
-  const tabs = [
-    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, show: true },
-    { id: "pos", label: "Smart POS", icon: ShoppingCart, show: isFeatureOn("pos") },
-    { id: "orders", label: "Orders & KDS", icon: ChefHat, show: isFeatureOn("kot") || isFeatureOn("kds") },
-    { id: "tables", label: "Tables & Floor", icon: Grid2x2, show: isFeatureOn("tables") },
-    { id: "menu", label: "Menu & Stock", icon: UtensilsCrossed, show: true },
-    { id: "inventory", label: "Inventory", icon: Boxes, show: isFeatureOn("inventory") },
-    { id: "expenses", label: "Expenses", icon: ReceiptText, show: isFeatureOn("expenses") },
-    { id: "shifts", label: "Cash & Shifts", icon: Banknote, show: isFeatureOn("shifts") },
-    { id: "crm", label: "Customers CRM", icon: Users, show: isFeatureOn("crm") },
-    { id: "qr", label: "QR Ordering", icon: QrCode, show: isFeatureOn("qrOrdering") },
-    { id: "online", label: "Online Ordering", icon: Globe, show: isFeatureOn("onlineOrdering") },
-    { id: "whatsapp", label: "WhatsApp Auto", icon: MessageSquareText, show: isFeatureOn("whatsappReports") },
-    { id: "staff", label: "Staff", icon: Users2, show: isFeatureOn("staffManagement") },
-    { id: "payroll", label: "Payroll", icon: Wallet, show: isFeatureOn("payroll") },
-    { id: "loyalty", label: "Loyalty", icon: Gift, show: isFeatureOn("loyalty") },
-    { id: "reports", label: "Advanced Reports", icon: BarChart3, show: isFeatureOn("advancedReports") },
-    { id: "ai", label: "AI Features", icon: Sparkles, show: isFeatureOn("aiAnalytics") },
-    { id: "offline", label: "Offline Billing", icon: WifiOff, show: isFeatureOn("offlineBilling") },
-    { id: "integrations", label: "Integrations", icon: PlugZap, show: isFeatureOn("thirdPartyIntegrations") },
-    { id: "audit", label: "Anti-Theft Log", icon: ShieldAlert, show: true },
-    { id: "outlets", label: "Outlets", icon: Store, show: isFeatureOn("multiOutlet") },
-    { id: "account", label: "Account & Security", icon: UserCog, show: true },
-    { id: "settings", label: "Settings", icon: Settings, show: true },
-  ].filter((t) => t.show);
+  const navGroups = [
+    {
+      id: "overview",
+      label: "Overview",
+      items: [
+        { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, show: true },
+      ],
+    },
+    {
+      id: "billing",
+      label: "Billing & Kitchen",
+      items: [
+        { id: "pos", label: "Smart POS", icon: ShoppingCart, show: isFeatureOn("pos") },
+        { id: "orders", label: "Orders & KDS", icon: ChefHat, show: isFeatureOn("kot") || isFeatureOn("kds") },
+        { id: "tables", label: "Tables & Floor", icon: Grid2x2, show: isFeatureOn("tables") },
+        { id: "offline", label: "Offline Billing", icon: WifiOff, show: isFeatureOn("offlineBilling") },
+      ],
+    },
+    {
+      id: "menu",
+      label: "Menu & Stock",
+      items: [
+        { id: "menu", label: "Menu & Stock", icon: UtensilsCrossed, show: true },
+        { id: "inventory", label: "Inventory", icon: Boxes, show: isFeatureOn("inventory") },
+      ],
+    },
+    {
+      id: "channels",
+      label: "Orders & Channels",
+      items: [
+        { id: "qr", label: "QR Ordering", icon: QrCode, show: isFeatureOn("qrOrdering") },
+        { id: "online", label: "Online Ordering", icon: Globe, show: isFeatureOn("onlineOrdering") },
+        { id: "whatsapp", label: "WhatsApp Auto", icon: MessageSquareText, show: isFeatureOn("whatsappReports") },
+        { id: "integrations", label: "Integrations", icon: PlugZap, show: isFeatureOn("thirdPartyIntegrations") },
+      ],
+    },
+    {
+      id: "growth",
+      label: "Customers & Growth",
+      items: [
+        { id: "crm", label: "Customers CRM", icon: Users, show: isFeatureOn("crm") },
+        { id: "loyalty", label: "Loyalty", icon: Gift, show: isFeatureOn("loyalty") },
+      ],
+    },
+    {
+      id: "finance",
+      label: "Finance & Analytics",
+      items: [
+        { id: "expenses", label: "Expenses", icon: ReceiptText, show: isFeatureOn("expenses") },
+        { id: "shifts", label: "Cash & Shifts", icon: Banknote, show: isFeatureOn("shifts") },
+        { id: "reports", label: "Advanced Reports", icon: BarChart3, show: isFeatureOn("advancedReports") },
+        { id: "ai", label: "AI Features", icon: Sparkles, show: isFeatureOn("aiAnalytics") },
+      ],
+    },
+    {
+      id: "team",
+      label: "Team & Security",
+      items: [
+        { id: "staff", label: "Staff", icon: Users2, show: isFeatureOn("staffManagement") },
+        { id: "payroll", label: "Payroll", icon: Wallet, show: isFeatureOn("payroll") },
+        { id: "audit", label: "Anti-Theft Log", icon: ShieldAlert, show: true },
+      ],
+    },
+    {
+      id: "business",
+      label: "Business & Settings",
+      items: [
+        { id: "outlets", label: "Outlets", icon: Store, show: isFeatureOn("multiOutlet") },
+        { id: "account", label: "Account & Security", icon: UserCog, show: true },
+        { id: "settings", label: "Settings", icon: Settings, show: true },
+      ],
+    },
+  ]
+    .map((g) => ({ ...g, items: g.items.filter((i) => i.show) }))
+    .filter((g) => g.items.length > 0);
+
+  const tabs = navGroups.flatMap((g) => g.items);
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50">
@@ -342,22 +407,68 @@ export default function HotelPosDashboard() {
           </div>
         )}
 
-        <nav className="p-2 flex lg:flex-col gap-1 overflow-x-auto flex-1">
-          {tabs.map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer ${
-                  tab === t.id ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
-                }`}
-              >
-                <Icon className="w-4 h-4 flex-shrink-0" />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
+        <nav className="p-2 flex-1 overflow-y-auto">
+          {/* Mobile horizontal bar */}
+          <div className="flex lg:hidden gap-1 overflow-x-auto pb-1">
+            {tabs.map((t) => {
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => setTab(t.id)}
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer ${
+                    tab === t.id ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Desktop categorized accordion */}
+          <div className="hidden lg:flex flex-col gap-2">
+            {navGroups.map((group) => {
+              const hasActive = group.items.some((i) => i.id === tab);
+              const isOpen = openGroups[group.id] || hasActive;
+              return (
+                <div key={group.id} className="space-y-0.5">
+                  <button
+                    onClick={() => toggleGroup(group.id)}
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider text-slate-400 hover:text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <span>{group.label}</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                    />
+                  </button>
+
+                  {isOpen && (
+                    <div className="space-y-0.5 pl-1">
+                      {group.items.map((t) => {
+                        const Icon = t.icon;
+                        return (
+                          <button
+                            key={t.id}
+                            onClick={() => setTab(t.id)}
+                            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                              tab === t.id
+                                ? "bg-slate-900 text-white shadow-2xs"
+                                : "text-slate-600 hover:bg-slate-100"
+                            }`}
+                          >
+                            <Icon className="w-4 h-4 flex-shrink-0" />
+                            <span>{t.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </nav>
 
         <div className="p-3 border-t border-slate-100 flex items-center justify-between gap-2">
