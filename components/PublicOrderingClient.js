@@ -62,6 +62,12 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
 
   useEffect(() => {
     loadMenu();
+    const t = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible" && navigator.onLine) {
+        loadMenu();
+      }
+    }, 10000);
+    return () => clearInterval(t);
   }, [loadMenu]);
 
   // Live order status polling after placing an order
