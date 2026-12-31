@@ -58,6 +58,7 @@ import BusinessSettingsView from "@/components/BusinessSettingsView";
 import SmartPosBillingView from "@/components/SmartPosBillingView";
 import OrderManagementView from "@/components/OrderManagementView";
 import TablesAndFloorView from "@/components/TablesAndFloorView";
+import MenuManagementView from "@/components/MenuManagementView";
 import {
   StaffManagementView,
   PayrollView,
@@ -602,25 +603,7 @@ export default function HotelPosDashboard() {
         )}
 
         {tab === "menu" && (
-          <div className="space-y-4">
-            <h2 className="text-xl font-black text-slate-900">Menu & Stock</h2>
-            <form onSubmit={handleAddMenu} className="p-4 rounded-2xl bg-white border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
-              <input required value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="Item name" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-              <input required type="number" min="0" step="0.01" value={itemPrice} onChange={(e) => setItemPrice(e.target.value)} placeholder="Price (₹)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-              <input value={itemCategory} onChange={(e) => setItemCategory(e.target.value)} placeholder="Category" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-              <button type="submit" className="px-4 py-2 rounded-xl bg-orange-600 text-white font-bold cursor-pointer">+ Add Item</button>
-            </form>
-            <div className="bg-white rounded-3xl border border-slate-200 divide-y divide-slate-100">
-              {menu.map((item) => (
-                <div key={item.id} className="p-4 flex items-center justify-between text-xs">
-                  <div><p className="font-bold text-slate-900">{item.name}</p><p className="text-slate-500">{item.category} • ₹{item.price}</p></div>
-                  <button onClick={() => handleToggleStock(item.id)} className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer ${item.isAvailable !== false ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
-                    {item.isAvailable !== false ? "In Stock" : "Out of Stock"}
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
+          <MenuManagementView hotel={hotel} menu={menu} onRefresh={loadAll} />
         )}
 
         {tab === "settings" && (
