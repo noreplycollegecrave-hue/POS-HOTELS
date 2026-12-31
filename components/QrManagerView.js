@@ -124,7 +124,7 @@ export default function QrManagerView({ hotel, orders = [], onRefresh }) {
     if (!chosen || creating) {
       return toast.error(`Please select an existing ${type === "room" ? "Room" : "Table"} from your database.`);
     }
-    const chosenLabel = type === "room" ? chosen.roomNumber : chosen.name || chosen.tableNumber;
+    const chosenLabel = type === "room" ? chosen.roomNumber : chosen.label || chosen.name || chosen.tableNumber;
     setCreating(true);
     try {
       await hotelApi.post("/qr-codes", {
@@ -377,11 +377,10 @@ export default function QrManagerView({ hotel, orders = [], onRefresh }) {
                 : `-- Choose existing ${type} --`}
             </option>
             {(type === "room" ? dbRooms : dbTables).map((item) => {
-              const name = type === "room" ? `Room ${item.roomNumber}` : item.name || item.tableNumber;
-              const floor = item.floor || item.section || "";
+              const name = type === "room" ? `Room ${item.roomNumber}` : item.label || item.name || item.tableNumber || item.id;
               return (
                 <option key={item.id} value={item.id}>
-                  {name}{floor ? ` (${floor})` : ""}
+                  {name}
                 </option>
               );
             })}
