@@ -173,14 +173,15 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
       .filter(Boolean)
       .map((m) => ({ menuItemId: m.id, name: m.name, price: Number(m.price || 0) }));
 
+    const effectivePrice = Number(modal.dineInPrice !== "" ? modal.dineInPrice : modal.price || 0);
     const payload = {
       name: modal.name.trim(),
       description: (modal.description || "").trim(),
       category: modal.category.trim() || "General",
       subcategory: modal.subcategory.trim(),
-      price: Number(modal.price || 0),
-      dineInPrice: modal.dineInPrice !== "" ? Number(modal.dineInPrice) : Number(modal.price || 0),
-      deliveryPrice: modal.deliveryPrice !== "" ? Number(modal.deliveryPrice) : Number(modal.price || 0),
+      price: effectivePrice,
+      dineInPrice: effectivePrice,
+      deliveryPrice: effectivePrice,
       imageUrl: modal.imageUrl.trim(),
       dietType: modal.dietType,
       isCombo: Boolean(modal.isCombo),
@@ -416,9 +417,8 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
                 <input value={modal.subcategory} onChange={(e) => setModal({ ...modal, subcategory: e.target.value })} placeholder="Subcategory (optional)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <input required type="number" min="0" step="0.01" value={modal.price} onChange={(e) => setModal({ ...modal, price: e.target.value })} placeholder="Base Price ₹" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                <input type="number" min="0" step="0.01" value={modal.dineInPrice} onChange={(e) => setModal({ ...modal, dineInPrice: e.target.value })} placeholder="Dine-in ₹" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input required type="number" min="0" step="0.01" value={modal.dineInPrice} onChange={(e) => setModal({ ...modal, dineInPrice: e.target.value, price: e.target.value })} placeholder="Price (Dine-in ₹) *" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold" />
                 <select value={modal.dietType} onChange={(e) => setModal({ ...modal, dietType: e.target.value })} className="px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold">
                   <option value="veg">Veg</option>
                   <option value="non_veg">Non-Veg</option>
