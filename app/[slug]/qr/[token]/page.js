@@ -219,6 +219,7 @@ export default function SecureTokenQrMenuPage() {
           room: qr?.type === "room" ? qr.label : "",
           table: qr?.type !== "room" ? `Table ${qr?.label}` : "",
           sessionToken,
+          qrToken: String(token),
           guestPhone: verifiedPhone,
           idempotencyKey: `qr_${String(token)}_${sessionToken.slice(0, 8)}_${cartItems.map((i) => `${i.id}:${i.quantity}`).join(",")}`,
           note: note.trim(),
