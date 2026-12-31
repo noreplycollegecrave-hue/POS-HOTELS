@@ -10,9 +10,10 @@ import { setHotelSession } from "@/lib/hotelAuth";
 export default function HotelLoginPage() {
   const router = useRouter();
   const googleBtnRef = useRef(null);
-  const [mode, setMode] = useState("password"); // "password" | "whatsapp"
+  const [mode, setMode] = useState("password"); // "password" | "whatsapp" | "forgot"
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [cooldown, setCooldown] = useState(0);
@@ -125,6 +126,46 @@ export default function HotelLoginPage() {
     }
   };
 
+  const handleSendResetOtp = async () => {
+    if (!phone.trim() || loading || cooldown > 0) return;
+    setLoading(true);
+    try {
+      const res = await hotelApi.post("/auth/forgot-password/send", { phone: phone.trim() });
+      const data = res.data?.data || res.data;
+      setOtpSent(true);
+      setCooldown(data.cooldownSeconds || 45);
+      toast.success(data.simulated ? "Reset OTP generated (test mode)." : "Password reset OTP sent to WhatsApp!");
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Could not send reset OTP");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    if (otp.length !== 6 || newPassword.length < 6 || loading) return;
+    setLoading(true);
+    try {
+      await hotelApi.post("/auth/forgot-password/reset", {
+        phone: phone.trim(),
+        otp,
+        newPassword,
+        logoutAllDevices: true,
+      });
+      toast.success("Password reset! Please login with your new password.");
+      setMode("password");
+      setPassword("");
+      setNewPassword("");
+      setOtp("");
+      setOtpSent(false);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Reset failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-orange-50 via-white to-slate-100">
       <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-7 space-y-5">
@@ -194,6 +235,69 @@ export default function HotelLoginPage() {
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               Login with ID &amp; Password
             </button>
+
+            <div className="text-right">
+              <button
+                type="button"
+                onClick={() => { setMode("forgot"); setOtp(""); setOtpSent(false); }}
+                className="text-[11px] font-bold text-orange-600 hover:underline cursor-pointer"
+              >
+                Forgot Password?
+              </button>
+            </div>
+          </form>
+        ) : mode === "forgot" ? (
+          <form onSubmit={handleResetPassword} className="space-y-3 text-xs">
+            <p className="text-[11px] text-slate-500">Reset your password using a 6-digit OTP sent to your WhatsApp number.</p>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  required
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Registered WhatsApp number"
+                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={loading || cooldown > 0 || !phone.trim()}
+                onClick={handleSendResetOtp}
+                className="px-3.5 py-2.5 rounded-xl bg-emerald-600 disabled:opacity-50 text-white font-bold whitespace-nowrap cursor-pointer"
+              >
+                {cooldown > 0 ? `${cooldown}s` : otpSent ? "Resend" : "Send OTP"}
+              </button>
+            </div>
+            <input
+              maxLength={6}
+              value={otp}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+              placeholder="6-digit WhatsApp OTP"
+              className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-center font-mono font-bold tracking-widest"
+            />
+            <input
+              required
+              type="password"
+              minLength={6}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="New password (min 6 chars)"
+              className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+            />
+            <button
+              type="submit"
+              disabled={loading || otp.length !== 6 || newPassword.length < 6}
+              className="w-full py-3 rounded-2xl bg-slate-900 disabled:opacity-50 text-white font-black text-sm cursor-pointer"
+            >
+              {loading ? "Resetting..." : "Reset Password"}
+            </button>
+            <div className="text-center">
+              <button type="button" onClick={() => setMode("password")} className="text-[11px] font-bold text-slate-500 hover:underline cursor-pointer">
+                ← Back to Login
+              </button>
+            </div>
           </form>
         ) : (
           <form onSubmit={handleVerifyLoginOtp} className="space-y-3 text-xs">

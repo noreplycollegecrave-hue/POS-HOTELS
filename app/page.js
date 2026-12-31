@@ -25,6 +25,7 @@ import {
   BadgeCheck,
   WifiOff,
   XCircle,
+  UserCog,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { hotelApi } from "@/lib/hotelApi";
@@ -38,6 +39,7 @@ import {
   CustomersCrmView,
   AuditTrailView,
 } from "@/components/RmsOperationsViews";
+import AccountSecurityView from "@/components/AccountSecurityView";
 
 export default function HotelPosDashboard() {
   const router = useRouter();
@@ -126,7 +128,10 @@ export default function HotelPosDashboard() {
     loadAll();
   }, [router, loadAll]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await hotelApi.post("/auth/logout", {});
+    } catch {}
     clearHotelSession();
     router.replace("/login");
   };
@@ -249,6 +254,7 @@ export default function HotelPosDashboard() {
     { id: "shifts", label: "Cash & Shifts", icon: Banknote },
     { id: "crm", label: "Customers CRM", icon: Users },
     { id: "audit", label: "Anti-Theft Log", icon: ShieldAlert },
+    { id: "account", label: "Account & Security", icon: UserCog },
     { id: "settings", label: "Settings", icon: Settings },
   ];
 
@@ -310,6 +316,7 @@ export default function HotelPosDashboard() {
         {tab === "shifts" && <ShiftsView />}
         {tab === "crm" && <CustomersCrmView />}
         {tab === "audit" && <AuditTrailView />}
+        {tab === "account" && <AccountSecurityView user={user} onUserUpdated={(u) => setUser(u)} />}
 
         {tab === "pos" && (
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
