@@ -209,7 +209,7 @@ export default function AccountSecurityView({ user, onUserUpdated }) {
             <label className="text-[11px] font-bold text-slate-600 block mb-1">Owner Full Name</label>
             <input required value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
           </div>
-          <button disabled={savingProfile} type="submit" className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+          <button disabled={savingProfile} type="submit" className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold flex items-center gap-1.5 cursor-pointer">
             <Save className="w-3.5 h-3.5" /> {savingProfile ? "Saving..." : "Save Profile"}
           </button>
         </form>
@@ -245,7 +245,7 @@ export default function AccountSecurityView({ user, onUserUpdated }) {
         {phoneOtpSent && (
           <form onSubmit={handleVerifyPhoneChange} className="flex gap-2">
             <input maxLength={6} value={phoneOtp} onChange={(e) => setPhoneOtp(e.target.value.replace(/\D/g, ""))} placeholder="6-digit OTP" className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold tracking-widest text-center" />
-            <button type="submit" disabled={phoneBusy || phoneOtp.length !== 6} className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">Verify &amp; Update</button>
+            <button type="submit" disabled={phoneBusy || phoneOtp.length !== 6} className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold cursor-pointer">Verify &amp; Update</button>
           </form>
         )}
       </div>

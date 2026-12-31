@@ -399,7 +399,7 @@ export default function HotelPosDashboard() {
     <>
       <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-slate-900 text-orange-400 flex items-center justify-center flex-shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
             <Building2 className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -451,7 +451,7 @@ export default function HotelPosDashboard() {
                           onClick={() => handleSelectTab(t.id)}
                           className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
                             tab === t.id
-                              ? "bg-slate-900 text-white shadow-2xs"
+                              ? "bg-orange-600 text-white shadow-xs"
                               : "text-slate-600 hover:bg-slate-100"
                           }`}
                         >
@@ -595,7 +595,7 @@ export default function HotelPosDashboard() {
 
               <div className="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
                 {[{ id: "room_service", l: "Room" }, { id: "dine_in", l: "Dine-in" }, { id: "takeaway", l: "Takeaway" }].map((t) => (
-                  <button key={t.id} onClick={() => setOrderType(t.id)} className={`py-1.5 rounded-xl border cursor-pointer ${orderType === t.id ? "bg-slate-900 text-white" : "bg-slate-50 text-slate-600 border-slate-200"}`}>
+                  <button key={t.id} onClick={() => setOrderType(t.id)} className={`py-1.5 rounded-xl border cursor-pointer ${orderType === t.id ? "bg-orange-600 border-orange-600 text-white" : "bg-slate-50 text-slate-600 border-slate-200"}`}>
                     {t.l}
                   </button>
                 ))}
@@ -667,7 +667,7 @@ export default function HotelPosDashboard() {
                   <div className="flex gap-1.5">
                     {o.status === "confirmed" && <button onClick={() => handleUpdateOrder(o.id, { status: "preparing" })} className="flex-1 py-1.5 rounded-xl bg-amber-500 text-white font-bold cursor-pointer">Prepare</button>}
                     {o.status === "preparing" && <button onClick={() => handleUpdateOrder(o.id, { status: "ready" })} className="flex-1 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">Ready</button>}
-                    {o.status === "ready" && <button onClick={() => handleUpdateOrder(o.id, { status: "completed", paymentStatus: "paid" })} className="flex-1 py-1.5 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">Complete & Paid</button>}
+                    {o.status === "ready" && <button onClick={() => handleUpdateOrder(o.id, { status: "completed", paymentStatus: "paid" })} className="flex-1 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold cursor-pointer">Complete & Paid</button>}
                     {!["cancelled", "completed"].includes(o.status) && (
                       <button onClick={() => handleCancelWithAlert(o.id)} className="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 font-bold cursor-pointer" title="Cancel & notify owner">
                         <XCircle className="w-4 h-4" />

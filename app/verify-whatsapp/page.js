@@ -207,7 +207,7 @@ export default function CompleteSetupPage() {
                 <button
                   type="submit"
                   disabled={verifying || otp.length !== 6}
-                  className="px-4 py-2 rounded-xl bg-slate-900 disabled:opacity-50 text-white font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
                   {verifying ? "..." : "Verify"}
                 </button>

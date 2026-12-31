@@ -78,8 +78,8 @@ export function StaffManagementView() {
           <option value="evening">Evening</option>
           <option value="full_day">Full Day</option>
         </select>
-        <button type="submit" className="px-3 py-2 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
-          <Plus className="w-3.5 h-3.5 text-orange-400" /> Add
+        <button type="submit" className="px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
+          <Plus className="w-3.5 h-3.5" /> Add
         </button>
       </form>
       <div className="bg-white rounded-3xl border border-slate-200 divide-y divide-slate-100">
@@ -128,7 +128,7 @@ export function PayrollView() {
       <h2 className="text-xl font-black text-slate-900 flex items-center gap-2"><Wallet className="w-5 h-5 text-orange-600" /> Payroll</h2>
       <div className="p-4 rounded-2xl bg-white border border-slate-200 flex flex-wrap items-center gap-3">
         <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold" />
-        <button onClick={() => generate("pending")} className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">Generate Payroll Run</button>
+        <button onClick={() => generate("pending")} className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold cursor-pointer">Generate Payroll Run</button>
         <button onClick={() => generate("paid")} className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">Mark Paid Run</button>
       </div>
       <div className="bg-white rounded-3xl border border-slate-200 divide-y divide-slate-100">
@@ -185,7 +185,7 @@ export function LoyaltyView() {
           <option value="free_item">Free Item</option>
         </select>
         <input type="number" min="0" value={form.rewardValue} onChange={(e) => setForm({ ...form, rewardValue: e.target.value })} placeholder="Value" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-        <button type="submit" className="px-3 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">+ Add Offer</button>
+        <button type="submit" className="px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold cursor-pointer">+ Add Offer</button>
       </form>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {rules.map((r) => (
@@ -254,8 +254,8 @@ export function ConfigSectionView({ section }) {
             </label>
           )
         ))}
-        <button onClick={save} disabled={saving} className="px-5 py-2.5 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer">
-          <Save className="w-3.5 h-3.5 text-orange-400" /> {saving ? "Saving..." : "Save Configuration"}
+        <button onClick={save} disabled={saving} className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer">
+          <Save className="w-3.5 h-3.5" /> {saving ? "Saving..." : "Save Configuration"}
         </button>
       </div>
     </div>

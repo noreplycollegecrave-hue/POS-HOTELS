@@ -218,7 +218,7 @@ export function ExpensesView() {
           <option>Raw Material</option><option>Rent</option><option>Electricity</option><option>Gas</option><option>Salary</option><option>Maintenance</option><option>Marketing</option><option>Miscellaneous</option>
         </select>
         <input required type="number" min="1" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="Amount (₹)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-        <button type="submit" className="px-3 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">+ Record</button>
+        <button type="submit" className="px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold cursor-pointer">+ Record</button>
       </form>
       <div className="bg-white rounded-3xl border border-slate-200 divide-y divide-slate-100 text-xs">
         {expenses.map((e) => (
@@ -297,7 +297,7 @@ export function ShiftsView() {
             <div className="flex flex-wrap gap-2">
               <button onClick={() => cashEntry(active.id, "in")} className="px-3 py-2 rounded-xl bg-white border border-emerald-200 font-bold text-emerald-700 cursor-pointer">+ Cash In</button>
               <button onClick={() => cashEntry(active.id, "out")} className="px-3 py-2 rounded-xl bg-white border border-rose-200 font-bold text-rose-700 cursor-pointer">- Cash Out</button>
-              <button onClick={() => closeShift(active.id, active.expectedCash)} className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">Close & Reconcile</button>
+              <button onClick={() => closeShift(active.id, active.expectedCash)} className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold cursor-pointer">Close & Reconcile</button>
             </div>
           </div>
         </div>

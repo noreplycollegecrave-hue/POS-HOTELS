@@ -170,7 +170,7 @@ export default function HotelLoginPage() {
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-orange-50 via-white to-slate-100">
       <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-7 space-y-5">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 text-white flex items-center justify-center shadow-sm">
             <Building2 className="w-6 h-6 text-orange-400" />
           </div>
           <div>
@@ -289,7 +289,7 @@ export default function HotelLoginPage() {
             <button
               type="submit"
               disabled={loading || otp.length !== 6 || newPassword.length < 6}
-              className="w-full py-3 rounded-2xl bg-slate-900 disabled:opacity-50 text-white font-black text-sm cursor-pointer"
+              className="w-full py-3 rounded-2xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-black text-sm cursor-pointer shadow-xs"
             >
               {loading ? "Resetting..." : "Reset Password"}
             </button>

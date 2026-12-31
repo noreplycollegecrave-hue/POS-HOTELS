@@ -120,7 +120,7 @@ export default function OutletsManagerView() {
           <h2 className="text-xl font-black text-slate-900">Outlet Management</h2>
           <p className="text-xs text-slate-500">Manage branches, features, active employees, devices &amp; status.</p>
         </div>
-        <button onClick={() => setShowCreate(true)} className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer self-start">
+        <button onClick={() => setShowCreate(true)} className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer self-start">
           <Plus className="w-4 h-4 text-orange-400" /> Add Outlet
         </button>
       </div>
@@ -173,7 +173,7 @@ export default function OutletsManagerView() {
                 <span className="font-mono">v{o.appVersion}</span>
               </div>
 
-              <button onClick={() => openManage(o)} className="w-full py-2 rounded-xl bg-slate-900 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+              <button onClick={() => openManage(o)} className="w-full py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer">
                 <Settings className="w-3.5 h-3.5 text-orange-400" /> Manage Outlet &amp; Features
               </button>
             </div>
@@ -225,7 +225,7 @@ export default function OutletsManagerView() {
               <button type="button" onClick={() => setEditForm({ ...editForm, status: editForm.status === "active" ? "suspended" : "active" })} className="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-bold cursor-pointer">
                 {editForm.status === "active" ? "Suspend Outlet" : "Activate Outlet"}
               </button>
-              <button disabled={busy} type="submit" className="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+              <button disabled={busy} type="submit" className="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold flex items-center gap-1.5 cursor-pointer">
                 <Save className="w-3.5 h-3.5" /> Save Changes
               </button>
             </div>
