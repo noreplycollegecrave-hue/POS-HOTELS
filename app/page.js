@@ -66,6 +66,7 @@ import KitchenManagementView from "@/components/KitchenManagementView";
 import InventoryManagementView from "@/components/InventoryManagementView";
 import RecipeCostingView from "@/components/RecipeCostingView";
 import PurchaseSuppliersView from "@/components/PurchaseSuppliersView";
+import StaffManagementFullView from "@/components/StaffManagementFullView";
 import {
   StaffManagementView,
   PayrollView,
@@ -595,7 +596,7 @@ export default function HotelPosDashboard() {
         {tab === "qr" && <ConfigSectionView section="qrOrdering" />}
         {tab === "online" && <ConfigSectionView section="onlineOrdering" />}
         {tab === "whatsapp" && <ConfigSectionView section="whatsappAutomation" />}
-        {tab === "staff" && <StaffManagementView />}
+        {tab === "staff" && <StaffManagementFullView />}
         {tab === "payroll" && <PayrollView />}
         {tab === "loyalty" && <LoyaltyView />}
         {tab === "reports" && <ReportsAndAiView mode="reports" />}
