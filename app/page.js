@@ -54,6 +54,7 @@ import {
 } from "@/components/RmsOperationsViews";
 import AccountSecurityView from "@/components/AccountSecurityView";
 import OutletsManagerView from "@/components/OutletsManagerView";
+import BusinessSettingsView from "@/components/BusinessSettingsView";
 import {
   StaffManagementView,
   PayrollView,
@@ -86,6 +87,8 @@ export default function HotelPosDashboard() {
   const [dashboard, setDashboard] = useState(null);
   const [menu, setMenu] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [outletsList, setOutletsList] = useState([]);
+  const [selectedOutletId, setSelectedOutletId] = useState("all");
   const [online, setOnline] = useState(true);
 
   // POS cart state
@@ -167,14 +170,16 @@ export default function HotelPosDashboard() {
         });
       }
 
-      const [dRes, mRes, oRes] = await Promise.allSettled([
+      const [dRes, mRes, oRes, outRes] = await Promise.allSettled([
         hotelApi.get("/dashboard"),
         hotelApi.get("/menu"),
         hotelApi.get("/orders"),
+        hotelApi.get("/outlets"),
       ]);
       if (dRes.status === "fulfilled") setDashboard(dRes.value.data?.data || null);
       if (mRes.status === "fulfilled") setMenu(mRes.value.data?.data?.items || []);
       if (oRes.status === "fulfilled") setOrders(oRes.value.data?.data?.orders || []);
+      if (outRes.status === "fulfilled") setOutletsList(outRes.value.data?.data?.outlets || []);
     } catch {
       clearHotelSession();
       router.replace("/login");
@@ -421,6 +426,23 @@ export default function HotelPosDashboard() {
       {!online && (
         <div className="mx-3 mt-2 p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold flex items-center gap-1.5">
           <WifiOff className="w-3.5 h-3.5 flex-shrink-0" /> Offline Mode — Reconnect to sync
+        </div>
+      )}
+
+      {/* Live Outlet Switcher */}
+      {outletsList.length > 0 && (
+        <div className="px-3 pt-2.5 pb-1">
+          <label className="block text-[9px] font-black uppercase text-slate-400 mb-1">Active Outlet</label>
+          <select
+            value={selectedOutletId}
+            onChange={(e) => setSelectedOutletId(e.target.value)}
+            className="w-full px-2.5 py-1.5 text-[11px] font-bold bg-orange-50/70 border border-orange-200 text-slate-800 rounded-xl cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+          >
+            <option value="all">All Outlets (Centralised)</option>
+            {outletsList.map((o) => (
+              <option key={o.id} value={o.id}>{o.name}</option>
+            ))}
+          </select>
         </div>
       )}
 
@@ -704,71 +726,7 @@ export default function HotelPosDashboard() {
         )}
 
         {tab === "settings" && (
-          <form onSubmit={handleSaveSettings} className="max-w-2xl p-6 rounded-3xl bg-white border border-slate-200 space-y-5 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xl font-black text-slate-900">Business Settings &amp; Documents</h2>
-              <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
-                hotel?.verificationStatus === "approved"
-                  ? "bg-emerald-100 text-emerald-700"
-                  : hotel?.verificationStatus === "rejected"
-                  ? "bg-rose-100 text-rose-700"
-                  : "bg-amber-100 text-amber-800"
-              }`}>
-                Verification: {hotel?.verificationStatus || "pending"}
-              </span>
-            </div>
-
-            {hotel?.verificationNote && (
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700">
-                <b>Admin Note:</b> {hotel.verificationNote}
-              </div>
-            )}
-
-            <div className="space-y-3">
-              <p className="text-[10px] font-black uppercase text-slate-400">Business Profile</p>
-              <input value={settingsForm.name} onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })} placeholder="Restaurant / Hotel name" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-              <input value={settingsForm.address} onChange={(e) => setSettingsForm({ ...settingsForm, address: e.target.value })} placeholder="Address" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input value={settingsForm.city} onChange={(e) => setSettingsForm({ ...settingsForm, city: e.target.value })} placeholder="City" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                <input value={settingsForm.operatingHours} onChange={(e) => setSettingsForm({ ...settingsForm, operatingHours: e.target.value })} placeholder="Operating hours" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-slate-100 space-y-3">
-              <p className="text-[10px] font-black uppercase text-slate-400">GST &amp; FSSAI Documents (For Admin Verification)</p>
-
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-800">GST Details</span>
-                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${hotel?.gstVerified ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
-                    {hotel?.gstVerified ? "Verified ✓" : "Pending"}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <input value={settingsForm.gstNumber} onChange={(e) => setSettingsForm({ ...settingsForm, gstNumber: e.target.value })} placeholder="GST Number (GSTIN)" className="px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono" />
-                  <input value={settingsForm.gstDocUrl} onChange={(e) => setSettingsForm({ ...settingsForm, gstDocUrl: e.target.value })} placeholder="GST Document URL (Drive/PDF link)" className="px-3 py-2 bg-white border border-slate-200 rounded-xl" />
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-800">FSSAI License Details</span>
-                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${hotel?.fssaiVerified ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
-                    {hotel?.fssaiVerified ? "Verified ✓" : "Pending"}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <input value={settingsForm.fssaiNumber} onChange={(e) => setSettingsForm({ ...settingsForm, fssaiNumber: e.target.value })} placeholder="FSSAI License Number" className="px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono" />
-                  <input value={settingsForm.fssaiDocUrl} onChange={(e) => setSettingsForm({ ...settingsForm, fssaiDocUrl: e.target.value })} placeholder="FSSAI Document URL (Drive/PDF link)" className="px-3 py-2 bg-white border border-slate-200 rounded-xl" />
-                </div>
-              </div>
-              <p className="text-[10px] text-slate-400">Note: Editing GST/FSSAI details resets verification to Pending until College Crave Admin reviews them.</p>
-            </div>
-
-            <button type="submit" className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold flex items-center gap-1.5 cursor-pointer">
-              <Save className="w-4 h-4" /> Save Settings &amp; Documents
-            </button>
-          </form>
+          <BusinessSettingsView hotel={hotel} onSaved={(h) => setHotel(h)} />
         )}
       </main>
     </div>

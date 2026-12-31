@@ -1,0 +1,257 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
+import {
+  Building2,
+  Image as ImageIcon,
+  MapPin,
+  FileCheck2,
+  Landmark,
+  CalendarOff,
+  Plus,
+  Trash2,
+  Save,
+} from "lucide-react";
+import { hotelApi } from "@/lib/hotelApi";
+
+export default function BusinessSettingsView({ hotel, onSaved }) {
+  const [form, setForm] = useState({
+    name: "",
+    description: "",
+    email: "",
+    phone: "",
+    logoUrl: "",
+    bannerUrl: "",
+    address: "",
+    city: "",
+    state: "",
+    pincode: "",
+    operatingHours: "9:00 AM - 11:00 PM",
+    isOpen: true,
+    gstNumber: "",
+    gstDocUrl: "",
+    fssaiNumber: "",
+    fssaiDocUrl: "",
+    bankDetails: {
+      accountName: "",
+      accountNumber: "",
+      ifsc: "",
+      bankName: "",
+      upiId: "",
+    },
+    holidays: [],
+  });
+  const [holidayInput, setHolidayInput] = useState({ date: "", reason: "" });
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!hotel) return;
+    setForm({
+      name: hotel.name || "",
+      description: hotel.description || "",
+      email: hotel.email || "",
+      phone: hotel.phone || "",
+      logoUrl: hotel.logoUrl || "",
+      bannerUrl: hotel.bannerUrl || "",
+      address: hotel.address || "",
+      city: hotel.city || "",
+      state: hotel.state || "",
+      pincode: hotel.pincode || "",
+      operatingHours: hotel.operatingHours || "9:00 AM - 11:00 PM",
+      isOpen: hotel.isOpen !== false,
+      gstNumber: hotel.gstNumber || "",
+      gstDocUrl: hotel.gstDocUrl || "",
+      fssaiNumber: hotel.fssaiNumber || "",
+      fssaiDocUrl: hotel.fssaiDocUrl || "",
+      bankDetails: {
+        accountName: hotel.bankDetails?.accountName || "",
+        accountNumber: hotel.bankDetails?.accountNumber || "",
+        ifsc: hotel.bankDetails?.ifsc || "",
+        bankName: hotel.bankDetails?.bankName || "",
+        upiId: hotel.bankDetails?.upiId || "",
+      },
+      holidays: Array.isArray(hotel.holidays) ? hotel.holidays : [],
+    });
+  }, [hotel]);
+
+  const addHoliday = () => {
+    if (!holidayInput.date) return;
+    setForm((prev) => ({
+      ...prev,
+      holidays: [...prev.holidays, { date: holidayInput.date, reason: holidayInput.reason.trim() || "Closed" }],
+    }));
+    setHolidayInput({ date: "", reason: "" });
+  };
+
+  const removeHoliday = (idx) => {
+    setForm((prev) => ({
+      ...prev,
+      holidays: prev.holidays.filter((_, i) => i !== idx),
+    }));
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await hotelApi.patch("/hotel", form);
+      if (onSaved && res.data?.data?.hotel) onSaved(res.data.data.hotel);
+      toast.success("Business profile & settings saved!");
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to save settings");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSave} className="max-w-4xl space-y-5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-black text-slate-900">Business Profile &amp; Settings</h2>
+          <p className="text-slate-500">Branding, address, compliance docs, bank account, hours &amp; holidays.</p>
+        </div>
+        <button
+          type="submit"
+          disabled={saving}
+          className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+        >
+          <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save All Settings"}
+        </button>
+      </div>
+
+      {/* Branding: Logo & Banner */}
+      <div className="p-5 rounded-3xl bg-white border border-slate-200 space-y-3">
+        <h3 className="text-xs font-black uppercase text-slate-500 flex items-center gap-1.5">
+          <ImageIcon className="w-4 h-4 text-orange-600" /> Logo &amp; Banner
+        </h3>
+        {form.bannerUrl && (
+          <img src={form.bannerUrl} alt="Banner preview" className="w-full h-32 object-cover rounded-2xl border border-slate-200" />
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="flex items-center gap-2.5">
+            {form.logoUrl && (
+              <img src={form.logoUrl} alt="Logo" className="w-12 h-12 rounded-xl object-cover border border-slate-200 flex-shrink-0" />
+            )}
+            <input
+              value={form.logoUrl}
+              onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
+              placeholder="Logo Image URL"
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+            />
+          </div>
+          <input
+            value={form.bannerUrl}
+            onChange={(e) => setForm({ ...form, bannerUrl: e.target.value })}
+            placeholder="Banner Image URL"
+            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+          />
+        </div>
+      </div>
+
+      {/* Business Profile & Operating Hours */}
+      <div className="p-5 rounded-3xl bg-white border border-slate-200 space-y-3">
+        <h3 className="text-xs font-black uppercase text-slate-500 flex items-center gap-1.5">
+          <Building2 className="w-4 h-4 text-orange-600" /> Business Profile &amp; Operating Hours
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Restaurant / Hotel Name" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold" />
+          <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Contact Phone" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono" />
+          <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Business Email" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          <input value={form.operatingHours} onChange={(e) => setForm({ ...form, operatingHours: e.target.value })} placeholder="Operating Hours (e.g. 9 AM - 11 PM)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+        </div>
+        <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Short description about your restaurant / hotel..." className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl h-16" />
+        <label className="inline-flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+          <input type="checkbox" checked={form.isOpen} onChange={(e) => setForm({ ...form, isOpen: e.target.checked })} className="accent-orange-600 w-4 h-4" />
+          Currently Open for Orders
+        </label>
+      </div>
+
+      {/* Business Address */}
+      <div className="p-5 rounded-3xl bg-white border border-slate-200 space-y-3">
+        <h3 className="text-xs font-black uppercase text-slate-500 flex items-center gap-1.5">
+          <MapPin className="w-4 h-4 text-orange-600" /> Business Address
+        </h3>
+        <input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Full street address" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="City" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          <input value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} placeholder="State" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          <input value={form.pincode} onChange={(e) => setForm({ ...form, pincode: e.target.value })} placeholder="Pincode" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono" />
+        </div>
+      </div>
+
+      {/* GST & FSSAI Documents */}
+      <div className="p-5 rounded-3xl bg-white border border-slate-200 space-y-3">
+        <h3 className="text-xs font-black uppercase text-slate-500 flex items-center gap-1.5">
+          <FileCheck2 className="w-4 h-4 text-orange-600" /> GST &amp; FSSAI Details
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+            <div className="flex justify-between items-center">
+              <span className="font-bold text-slate-800">GST</span>
+              <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${hotel?.gstVerified ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
+                {hotel?.gstVerified ? "Verified ✓" : "Pending"}
+              </span>
+            </div>
+            <input value={form.gstNumber} onChange={(e) => setForm({ ...form, gstNumber: e.target.value })} placeholder="GSTIN" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono" />
+            <input value={form.gstDocUrl} onChange={(e) => setForm({ ...form, gstDocUrl: e.target.value })} placeholder="GST Document URL" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl" />
+          </div>
+          <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+            <div className="flex justify-between items-center">
+              <span className="font-bold text-slate-800">FSSAI</span>
+              <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${hotel?.fssaiVerified ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
+                {hotel?.fssaiVerified ? "Verified ✓" : "Pending"}
+              </span>
+            </div>
+            <input value={form.fssaiNumber} onChange={(e) => setForm({ ...form, fssaiNumber: e.target.value })} placeholder="FSSAI License No." className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono" />
+            <input value={form.fssaiDocUrl} onChange={(e) => setForm({ ...form, fssaiDocUrl: e.target.value })} placeholder="FSSAI Document URL" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+        <p className="text-[10px] text-slate-400">Editing GST/FSSAI resets verification to Pending until Admin approves.</p>
+      </div>
+
+      {/* Bank Account Details */}
+      <div className="p-5 rounded-3xl bg-white border border-slate-200 space-y-3">
+        <h3 className="text-xs font-black uppercase text-slate-500 flex items-center gap-1.5">
+          <Landmark className="w-4 h-4 text-orange-600" /> Bank Account &amp; Payout Details
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <input value={form.bankDetails.accountName} onChange={(e) => setForm({ ...form, bankDetails: { ...form.bankDetails, accountName: e.target.value } })} placeholder="Account Holder Name" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          <input value={form.bankDetails.accountNumber} onChange={(e) => setForm({ ...form, bankDetails: { ...form.bankDetails, accountNumber: e.target.value } })} placeholder="Account Number" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono" />
+          <input value={form.bankDetails.ifsc} onChange={(e) => setForm({ ...form, bankDetails: { ...form.bankDetails, ifsc: e.target.value.toUpperCase() } })} placeholder="IFSC Code" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono uppercase" />
+          <input value={form.bankDetails.bankName} onChange={(e) => setForm({ ...form, bankDetails: { ...form.bankDetails, bankName: e.target.value } })} placeholder="Bank Name" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          <input value={form.bankDetails.upiId} onChange={(e) => setForm({ ...form, bankDetails: { ...form.bankDetails, upiId: e.target.value } })} placeholder="UPI ID (e.g. hotel@okaxis)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl sm:col-span-2" />
+        </div>
+      </div>
+
+      {/* Holiday Management */}
+      <div className="p-5 rounded-3xl bg-white border border-slate-200 space-y-3">
+        <h3 className="text-xs font-black uppercase text-slate-500 flex items-center gap-1.5">
+          <CalendarOff className="w-4 h-4 text-orange-600" /> Holiday Management
+        </h3>
+        <div className="flex flex-wrap gap-2">
+          <input type="date" value={holidayInput.date} onChange={(e) => setHolidayInput({ ...holidayInput, date: e.target.value })} className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          <input value={holidayInput.reason} onChange={(e) => setHolidayInput({ ...holidayInput, reason: e.target.value })} placeholder="Reason (e.g. Diwali, Maintenance)" className="flex-1 min-w-[180px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          <button type="button" onClick={addHoliday} className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
+            <Plus className="w-3.5 h-3.5" /> Add Holiday
+          </button>
+        </div>
+        <div className="space-y-1.5">
+          {form.holidays.length === 0 ? (
+            <p className="text-slate-400">No holidays scheduled.</p>
+          ) : (
+            form.holidays.map((h, idx) => (
+              <div key={`${h.date}_${idx}`} className="p-2.5 rounded-xl bg-orange-50/60 border border-orange-100 flex items-center justify-between">
+                <span><b className="font-mono text-orange-800">{h.date}</b> — {h.reason}</span>
+                <button type="button" onClick={() => removeHoliday(idx)} className="p-1 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </form>
+  );
+}
