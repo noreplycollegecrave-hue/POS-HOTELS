@@ -265,6 +265,85 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
     }
   };
 
+  const printThermalReceipt = (ord, isReprint = false) => {
+    if (!ord) return;
+    const win = window.open("", "_blank", "width=340,height=600");
+    if (!win) {
+      toast.error("Please allow popups to print the thermal bill.");
+      return;
+    }
+    const itemsHtml = (ord.items || [])
+      .map((i) => {
+        const qty = Number(i.quantity || 1);
+        const rate = Number(i.price || 0);
+        const amt = Number(i.lineTotal ?? rate * qty);
+        return `<tr>
+          <td style="text-align:left;padding:3px 0">${i.name}${i.note ? `<br/><small style="color:#555">(${i.note})</small>` : ""}</td>
+          <td style="text-align:center;padding:3px 4px">${qty}</td>
+          <td style="text-align:right;padding:3px 4px">${rate.toFixed(2)}</td>
+          <td style="text-align:right;padding:3px 0">${amt.toFixed(2)}</td>
+        </tr>`;
+      })
+      .join("");
+    const totalAmt = getOrderTotal(ord);
+    const subAmt = Number(ord.subtotal || totalAmt);
+    const taxAmt = Number(ord.taxAmount || 0);
+    const discAmt = Number(ord.discountAmount || 0);
+    const chargeAmt = Number(ord.customCharges || 0) + Number(ord.packagingCharges || 0) + Number(ord.deliveryCharges || 0);
+    const isPaid = String(ord.paymentStatus || "").toLowerCase() === "paid";
+    const dt = ord.createdAt ? new Date(ord.createdAt).toLocaleString("en-IN") : new Date().toLocaleString("en-IN");
+
+    win.document.write(`<!doctype html><html><head><title>Bill #${ord.orderNumber || ""}</title>
+      <style>
+        @page { margin: 4mm; size: 80mm auto; }
+        body { font-family: 'Courier New', Courier, monospace; width: 72mm; margin: 0 auto; padding: 6px; font-size: 11px; color: #000; }
+        .center { text-align: center; }
+        .bold { font-weight: 700; }
+        .line { border-top: 1px dashed #000; margin: 6px 0; }
+        .solid { border-top: 1.5px solid #000; margin: 6px 0; }
+        table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        th { border-bottom: 1px dashed #000; padding: 3px 0; font-size: 10px; }
+        .row { display: flex; justify-content: space-between; margin: 2px 0; }
+        .grand { display: flex; justify-content: space-between; font-size: 14px; font-weight: 900; margin: 4px 0; }
+        .badge { display: inline-block; border: 1px solid #000; padding: 1px 6px; font-size: 10px; font-weight: 700; margin-top: 4px; }
+      </style></head>
+      <body onload="setTimeout(function(){window.print();},150)">
+        <div class="center">
+          <div class="bold" style="font-size:15px">${(hotel?.name || "College Crave POS").toUpperCase()}</div>
+          ${hotel?.address ? `<div>${hotel.address}${hotel?.city ? `, ${hotel.city}` : ""}</div>` : ""}
+          ${hotel?.phone ? `<div>Ph: +${hotel.phone}</div>` : ""}
+          ${hotel?.gstNumber ? `<div>GSTIN: ${hotel.gstNumber}</div>` : ""}
+          ${hotel?.fssaiNumber ? `<div>FSSAI: ${hotel.fssaiNumber}</div>` : ""}
+          <div class="badge">${isPaid ? (isReprint ? "DUPLICATE PAID RECEIPT" : "TAX INVOICE - PAID") : "BILL - UNPAID"}</div>
+        </div>
+        <div class="line"></div>
+        <div class="row"><span>Bill #: <b>${ord.orderNumber || "-"}</b></span><span>${ord.orderType ? String(ord.orderType).toUpperCase().replace(/_/g, " ") : ""}</span></div>
+        <div class="row"><span>Date: ${dt}</span></div>
+        ${ord.roomOrTable ? `<div class="row"><span><b>Table/Room:</b></span><span><b>${ord.roomOrTable}</b></span></div>` : ""}
+        <div class="row"><span>Guest: ${ord.guestName || "Guest"}</span><span>${ord.maskedPhone || ""}</span></div>
+        <div class="line"></div>
+        <table>
+          <thead><tr><th style="text-align:left">ITEM</th><th style="text-align:center">QTY</th><th style="text-align:right">RATE</th><th style="text-align:right">AMT</th></tr></thead>
+          <tbody>${itemsHtml}</tbody>
+        </table>
+        <div class="line"></div>
+        <div class="row"><span>Subtotal</span><span>₹${subAmt.toFixed(2)}</span></div>
+        ${discAmt > 0 ? `<div class="row"><span>Discount</span><span>-₹${discAmt.toFixed(2)}</span></div>` : ""}
+        ${chargeAmt > 0 ? `<div class="row"><span>Charges</span><span>₹${chargeAmt.toFixed(2)}</span></div>` : ""}
+        ${taxAmt > 0 ? `<div class="row"><span>GST / Tax</span><span>₹${taxAmt.toFixed(2)}</span></div>` : ""}
+        <div class="solid"></div>
+        <div class="grand"><span>TOTAL</span><span>₹${totalAmt.toFixed(2)}</span></div>
+        <div class="solid"></div>
+        <div class="row"><span>Payment: <b>${String(ord.paymentMethod || "PENDING").toUpperCase()}</b></span><span>Status: <b>${isPaid ? "PAID" : "PENDING"}</b></span></div>
+        <div class="line"></div>
+        <div class="center" style="margin-top:6px">
+          <div>Thank you for dining with us!</div>
+          <div style="font-size:9px;margin-top:3px">Powered by College Crave POS</div>
+        </div>
+      </body></html>`);
+    win.document.close();
+  };
+
   const resetBill = () => {
     setCart({});
     setRoomOrTable("");
@@ -532,7 +611,7 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
               <span>{inr(getOrderTotal(receipt.order))}</span>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-2">
-              <button onClick={() => window.print()} className="py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
+              <button onClick={() => printThermalReceipt(receipt.order, receipt.isReprint)} className="py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
                 <Printer className="w-3.5 h-3.5" /> Print
               </button>
               <button onClick={() => sendWhatsAppInvoice(receipt.order)} className="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
