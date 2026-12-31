@@ -462,9 +462,10 @@ export default function HotelPosDashboard() {
   const handleSelectTab = (id) => {
     setTab(id);
     setMobileMenuOpen(false);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
   };
 
-  const SidebarContent = () => (
+  const sidebarContent = (
     <>
       <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
         <div className="flex items-center gap-3 min-w-0">
@@ -643,14 +644,14 @@ export default function HotelPosDashboard() {
             onClick={() => setMobileMenuOpen(false)}
           />
           <aside className="relative w-72 max-w-[85vw] h-full bg-white shadow-2xl flex flex-col z-10">
-            <SidebarContent />
+            {sidebarContent}
           </aside>
         </div>
       )}
 
       {/* Desktop Sticky Full-Height Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:h-screen lg:sticky lg:top-0 bg-white border-r border-slate-200 flex-col flex-shrink-0">
-        <SidebarContent />
+        {sidebarContent}
       </aside>
 
       <main className="flex-1 min-w-0 p-3 sm:p-5 lg:p-6 overflow-x-hidden">
