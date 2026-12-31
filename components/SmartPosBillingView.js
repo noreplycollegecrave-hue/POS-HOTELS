@@ -50,7 +50,20 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
   const [packagingCharge, setPackagingCharge] = useState(0);
   const [deliveryCharge, setDeliveryCharge] = useState(0);
   const [customCharge, setCustomCharge] = useState(0);
-  const [taxRate, setTaxRate] = useState(5);
+  const hasHotelGst = Boolean(String(hotel?.gstNumber || "").trim());
+  const [cgstRate, setCgstRate] = useState(() => (hasHotelGst ? Number(hotel?.cgstPercent ?? 2.5) : 0));
+  const [sgstRate, setSgstRate] = useState(() => (hasHotelGst ? Number(hotel?.sgstPercent ?? 2.5) : 0));
+  const taxRate = Number(cgstRate || 0) + Number(sgstRate || 0);
+
+  useEffect(() => {
+    if (String(hotel?.gstNumber || "").trim()) {
+      setCgstRate(Number(hotel?.cgstPercent ?? 2.5));
+      setSgstRate(Number(hotel?.sgstPercent ?? 2.5));
+    } else {
+      setCgstRate(0);
+      setSgstRate(0);
+    }
+  }, [hotel?.gstNumber, hotel?.cgstPercent, hotel?.sgstPercent]);
 
   // Payment
   const [paymentMethod, setPaymentMethod] = useState("cash");
@@ -127,7 +140,9 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
       : Math.min(subTotal, Math.max(0, Number(discountVal || 0)));
   const extraCharges = Number(packagingCharge || 0) + Number(deliveryCharge || 0) + Number(customCharge || 0);
   const taxableBase = Math.max(0, subTotal - discountAmt + extraCharges);
-  const taxAmt = (taxableBase * Math.max(0, Number(taxRate || 0))) / 100;
+  const cgstAmt = Math.round(((taxableBase * Math.max(0, Number(cgstRate || 0))) / 100) * 100) / 100;
+  const sgstAmt = Math.round(((taxableBase * Math.max(0, Number(sgstRate || 0))) / 100) * 100) / 100;
+  const taxAmt = Math.round((cgstAmt + sgstAmt) * 100) / 100;
   const grandTotal = Math.round((taxableBase + taxAmt) * 100) / 100;
   const paidNum = partialPaid !== "" ? Math.min(grandTotal, Math.max(0, Number(partialPaid))) : markPaid ? grandTotal : 0;
   const pendingBalance = Math.max(0, grandTotal - paidNum);
@@ -209,6 +224,10 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
       deliveryCharge: Number(deliveryCharge || 0),
       customCharge: Number(customCharge || 0),
       taxRate: Number(taxRate || 0),
+      cgstPercent: Number(cgstRate || 0),
+      sgstPercent: Number(sgstRate || 0),
+      cgstAmount: cgstAmt,
+      sgstAmount: sgstAmt,
       taxAmount: taxAmt,
       paidAmount: paidNum,
       pendingAmount: pendingBalance,
@@ -293,13 +312,18 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
     const delAmt = Number(ord.deliveryCharges || 0);
     const customAmt = Number(ord.customCharges || 0);
     const taxableAmt = Math.max(0, subAmt - discAmt);
-    const taxAmt = Number(ord.taxAmount || 0);
-    const cgstAmt = Number(ord.cgstAmount ?? taxAmt / 2);
-    const sgstAmt = Number(ord.sgstAmount ?? taxAmt / 2);
-    const gstPct = Number(ord.taxPercent || (taxableAmt > 0 && taxAmt > 0 ? Math.round((taxAmt / taxableAmt) * 1000) / 10 : 0));
+    const liveCgstPct = hasHotelGst ? Number(ord.cgstPercent ?? hotel?.cgstPercent ?? 2.5) : Number(ord.cgstPercent ?? 0);
+    const liveSgstPct = hasHotelGst ? Number(ord.sgstPercent ?? hotel?.sgstPercent ?? 2.5) : Number(ord.sgstPercent ?? 0);
+    const cgstAmt = Number(ord.cgstAmount ?? (liveCgstPct > 0 ? Math.round(((taxableAmt * liveCgstPct) / 100) * 100) / 100 : 0));
+    const sgstAmt = Number(ord.sgstAmount ?? (liveSgstPct > 0 ? Math.round(((taxableAmt * liveSgstPct) / 100) * 100) / 100 : 0));
+    const taxAmt = Number(ord.taxAmount || (cgstAmt + sgstAmt));
+    const gstPct = liveCgstPct + liveSgstPct;
     const halfGstPct = gstPct > 0 ? (gstPct / 2).toFixed(gstPct % 2 === 0 ? 0 : 1) : "";
     const preRoundTotal = taxableAmt + pkgAmt + delAmt + customAmt + taxAmt;
-    const roundOff = Math.round((totalAmt - preRoundTotal) * 100) / 100;
+    const finalPrintTotal = Number(ord.totalAmount ?? ord.total ?? 0) > 0 && Number(ord.taxAmount || 0) > 0
+      ? Number(ord.totalAmount ?? ord.total)
+      : Math.round(preRoundTotal * 100) / 100;
+    const roundOff = Math.round((finalPrintTotal - preRoundTotal) * 100) / 100;
     const paidAmt = Number(ord.paidAmount ?? (String(ord.paymentStatus || "").toLowerCase() === "paid" ? totalAmt : 0));
     const balanceDue = Math.max(0, totalAmt - paidAmt);
     const isPaid = String(ord.paymentStatus || "").toLowerCase() === "paid";
@@ -351,12 +375,12 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
         ${delAmt > 0 ? `<div class="row"><span>Delivery Charge</span><span>₹${delAmt.toFixed(2)}</span></div>` : ""}
         ${customAmt > 0 ? `<div class="row"><span>Service / Other Charge</span><span>₹${customAmt.toFixed(2)}</span></div>` : ""}
         ${taxAmt > 0 ? `
-          <div class="row"><span>CGST ${halfGstPct ? `(${halfGstPct}%)` : ""}</span><span>₹${cgstAmt.toFixed(2)}</span></div>
-          <div class="row"><span>SGST ${halfGstPct ? `(${halfGstPct}%)` : ""}</span><span>₹${sgstAmt.toFixed(2)}</span></div>
+          <div class="row"><span>CGST (${liveCgstPct}%)</span><span>₹${cgstAmt.toFixed(2)}</span></div>
+          <div class="row"><span>SGST (${liveSgstPct}%)</span><span>₹${sgstAmt.toFixed(2)}</span></div>
         ` : ""}
         ${Math.abs(roundOff) >= 0.01 ? `<div class="row"><span>Round Off</span><span>${roundOff >= 0 ? "+" : ""}₹${roundOff.toFixed(2)}</span></div>` : ""}
         <div class="solid"></div>
-        <div class="grand"><span>GRAND TOTAL</span><span>₹${totalAmt.toFixed(2)}</span></div>
+        <div class="grand"><span>GRAND TOTAL</span><span>₹${finalPrintTotal.toFixed(2)}</span></div>
         <div class="solid"></div>
         <div class="row"><span>Paid (${String(ord.paymentMethod || "PENDING").toUpperCase()})</span><span>₹${paidAmt.toFixed(2)}</span></div>
         ${balanceDue > 0.01 ? `<div class="row bold"><span>Balance Due</span><span>₹${balanceDue.toFixed(2)}</span></div>` : ""}
@@ -564,7 +588,8 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
                 </select>
                 <input type="number" min="0" value={discountVal} onChange={(e) => setDiscountVal(e.target.value)} placeholder="Value" className="px-2 py-1.5 bg-white border border-slate-200 rounded-lg" />
                 <input value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} placeholder="Coupon code" className="px-2 py-1.5 bg-white border border-slate-200 rounded-lg font-mono uppercase" />
-                <input type="number" min="0" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} placeholder="GST %" className="px-2 py-1.5 bg-white border border-slate-200 rounded-lg" />
+                <input type="number" min="0" step="0.1" value={cgstRate} onChange={(e) => setCgstRate(Number(e.target.value))} placeholder="CGST %" className="px-2 py-1.5 bg-white border border-slate-200 rounded-lg" />
+                <input type="number" min="0" step="0.1" value={sgstRate} onChange={(e) => setSgstRate(Number(e.target.value))} placeholder="SGST %" className="px-2 py-1.5 bg-white border border-slate-200 rounded-lg" />
                 <input type="number" min="0" value={packagingCharge} onChange={(e) => setPackagingCharge(e.target.value)} placeholder="Packaging ₹" className="px-2 py-1.5 bg-white border border-slate-200 rounded-lg" />
                 <input type="number" min="0" value={deliveryCharge} onChange={(e) => setDeliveryCharge(e.target.value)} placeholder="Delivery ₹" className="px-2 py-1.5 bg-white border border-slate-200 rounded-lg" />
                 <input type="number" min="0" value={customCharge} onChange={(e) => setCustomCharge(e.target.value)} placeholder="Custom charge ₹" className="px-2 py-1.5 bg-white border border-slate-200 rounded-lg" />
@@ -599,7 +624,8 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
             <div className="flex justify-between text-slate-500"><span>Subtotal</span><span>{inr(subTotal)}</span></div>
             {discountAmt > 0 && <div className="flex justify-between text-emerald-700"><span>Discount</span><span>-{inr(discountAmt)}</span></div>}
             {extraCharges > 0 && <div className="flex justify-between text-slate-500"><span>Charges</span><span>{inr(extraCharges)}</span></div>}
-            <div className="flex justify-between text-slate-500"><span>GST ({taxRate}%)</span><span>{inr(taxAmt)}</span></div>
+            <div className="flex justify-between text-slate-500"><span>CGST ({cgstRate}%)</span><span>{inr(cgstAmt)}</span></div>
+            <div className="flex justify-between text-slate-500"><span>SGST ({sgstRate}%)</span><span>{inr(sgstAmt)}</span></div>
             <div className="flex justify-between text-base font-black text-slate-900 pt-1"><span>Grand Total</span><span>{inr(grandTotal)}</span></div>
             {pendingBalance > 0 && <div className="flex justify-between text-rose-600 font-bold"><span>Pending Balance</span><span>{inr(pendingBalance)}</span></div>}
           </div>

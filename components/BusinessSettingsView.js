@@ -32,6 +32,8 @@ export default function BusinessSettingsView({ hotel, onSaved }) {
     isOpen: true,
     gstNumber: "",
     gstDocUrl: "",
+    cgstPercent: 2.5,
+    sgstPercent: 2.5,
     fssaiNumber: "",
     fssaiDocUrl: "",
     bankDetails: {
@@ -84,6 +86,8 @@ export default function BusinessSettingsView({ hotel, onSaved }) {
       isOpen: hotel.isOpen !== false,
       gstNumber: hotel.gstNumber || "",
       gstDocUrl: hotel.gstDocUrl || "",
+      cgstPercent: hotel.cgstPercent ?? 2.5,
+      sgstPercent: hotel.sgstPercent ?? 2.5,
       fssaiNumber: hotel.fssaiNumber || "",
       fssaiDocUrl: hotel.fssaiDocUrl || "",
       bankDetails: {
@@ -266,8 +270,36 @@ export default function BusinessSettingsView({ hotel, onSaved }) {
                 {hotel?.gstVerified ? "Verified ✓" : "Pending"}
               </span>
             </div>
-            <input value={form.gstNumber} onChange={(e) => setForm({ ...form, gstNumber: e.target.value })} placeholder="GSTIN" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono" />
+            <input value={form.gstNumber} onChange={(e) => setForm({ ...form, gstNumber: e.target.value.toUpperCase() })} placeholder="GSTIN" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono" />
             <input value={form.gstDocUrl} onChange={(e) => setForm({ ...form, gstDocUrl: e.target.value })} placeholder="GST Document URL" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl" />
+            {form.gstNumber.trim() && (
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <label className="block">
+                  <span className="text-[10px] font-black uppercase text-orange-700">CGST (%)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="28"
+                    step="0.1"
+                    value={form.cgstPercent}
+                    onChange={(e) => setForm({ ...form, cgstPercent: Number(e.target.value) })}
+                    className="mt-1 w-full px-2.5 py-1.5 bg-white border border-orange-200 rounded-xl font-bold"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-[10px] font-black uppercase text-orange-700">SGST (%)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="28"
+                    step="0.1"
+                    value={form.sgstPercent}
+                    onChange={(e) => setForm({ ...form, sgstPercent: Number(e.target.value) })}
+                    className="mt-1 w-full px-2.5 py-1.5 bg-white border border-orange-200 rounded-xl font-bold"
+                  />
+                </label>
+              </div>
+            )}
           </div>
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
             <div className="flex justify-between items-center">
