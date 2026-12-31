@@ -285,9 +285,8 @@ export function RoleMatrixView({ activeRole, onSwitchRole, onPinLoginSuccess, on
       setCustomRoles(d.customRoles || []);
       setRoleOverrides(d.roleOverrides || {});
       setAllTabs(d.allTabs || []);
-      onOverridesUpdated?.(d.roleOverrides || {});
     } catch {}
-  }, [onOverridesUpdated]);
+  }, []);
 
   useEffect(() => {
     load();
