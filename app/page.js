@@ -1,0 +1,426 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Building2,
+  ShoppingCart,
+  ChefHat,
+  UtensilsCrossed,
+  BarChart3,
+  Settings,
+  LogOut,
+  Plus,
+  Minus,
+  Trash2,
+  RefreshCw,
+  Loader2,
+  Save,
+  BadgeCheck,
+} from "lucide-react";
+import toast from "react-hot-toast";
+import { hotelApi } from "@/lib/hotelApi";
+import { getHotelToken, clearHotelSession, setHotelSession } from "@/lib/hotelAuth";
+
+export default function HotelPosDashboard() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(null);
+  const [hotel, setHotel] = useState(null);
+  const [tab, setTab] = useState("pos");
+  const [menu, setMenu] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [reports, setReports] = useState(null);
+
+  // POS cart state
+  const [cart, setCart] = useState({});
+  const [orderType, setOrderType] = useState("room_service");
+  const [roomOrTable, setRoomOrTable] = useState("");
+  const [guestName, setGuestName] = useState("Guest");
+  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [markPaid, setMarkPaid] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Menu form
+  const [itemName, setItemName] = useState("");
+  const [itemPrice, setItemPrice] = useState("");
+  const [itemCategory, setItemCategory] = useState("Room Service");
+
+  // Settings form
+  const [settingsForm, setSettingsForm] = useState({ name: "", address: "", city: "", gstNumber: "", operatingHours: "24 Hours", isOpen: true });
+
+  const loadAll = useCallback(async () => {
+    try {
+      const meRes = await hotelApi.get("/auth/me");
+      const meData = meRes.data?.data || meRes.data;
+      if (!meData?.user?.phoneVerified) {
+        setHotelSession(getHotelToken(), meData.user);
+        router.replace("/verify-whatsapp");
+        return;
+      }
+      setUser(meData.user);
+      setHotel(meData.hotel);
+      if (meData.hotel) {
+        setSettingsForm({
+          name: meData.hotel.name || "",
+          address: meData.hotel.address || "",
+          city: meData.hotel.city || "",
+          gstNumber: meData.hotel.gstNumber || "",
+          operatingHours: meData.hotel.operatingHours || "24 Hours",
+          isOpen: meData.hotel.isOpen !== false,
+        });
+      }
+
+      const [mRes, oRes, rRes] = await Promise.allSettled([
+        hotelApi.get("/menu"),
+        hotelApi.get("/orders"),
+        hotelApi.get("/reports"),
+      ]);
+      if (mRes.status === "fulfilled") setMenu(mRes.value.data?.data?.items || []);
+      if (oRes.status === "fulfilled") setOrders(oRes.value.data?.data?.orders || []);
+      if (rRes.status === "fulfilled") setReports(rRes.value.data?.data || null);
+    } catch {
+      clearHotelSession();
+      router.replace("/login");
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    if (!getHotelToken()) {
+      router.replace("/login");
+      return;
+    }
+    loadAll();
+  }, [router, loadAll]);
+
+  const handleLogout = () => {
+    clearHotelSession();
+    router.replace("/login");
+  };
+
+  const changeQty = (item, delta) => {
+    setCart((prev) => {
+      const cur = prev[item.id]?.quantity || 0;
+      const next = cur + delta;
+      if (next <= 0) {
+        const copy = { ...prev };
+        delete copy[item.id];
+        return copy;
+      }
+      return { ...prev, [item.id]: { ...item, quantity: next } };
+    });
+  };
+
+  const cartItems = Object.values(cart);
+  const total = cartItems.reduce((s, i) => s + Number(i.price || 0) * i.quantity, 0);
+
+  const handleCreateOrder = async () => {
+    if (cartItems.length === 0 || submitting) return;
+    setSubmitting(true);
+    try {
+      const res = await hotelApi.post("/orders", {
+        items: cartItems.map((i) => ({ menuItemId: i.id, quantity: i.quantity })),
+        orderType,
+        roomOrTable: roomOrTable.trim(),
+        guestName: guestName.trim() || "Guest",
+        paymentMethod,
+        markPaid,
+        idempotencyKey: `ht_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      });
+      toast.success(`Order #${res.data?.data?.order?.orderNumber} created!`);
+      setCart({});
+      setRoomOrTable("");
+      loadAll();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Order failed");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleUpdateOrder = async (orderId, updates) => {
+    try {
+      await hotelApi.patch(`/orders/${orderId}/status`, updates);
+      toast.success("Order updated");
+      loadAll();
+    } catch {
+      toast.error("Failed to update order");
+    }
+  };
+
+  const handleAddMenu = async (e) => {
+    e.preventDefault();
+    try {
+      await hotelApi.post("/menu", { name: itemName, price: Number(itemPrice), category: itemCategory });
+      setItemName("");
+      setItemPrice("");
+      toast.success("Item added");
+      loadAll();
+    } catch {
+      toast.error("Failed to add item");
+    }
+  };
+
+  const handleToggleStock = async (id) => {
+    try {
+      await hotelApi.patch(`/menu/${id}/toggle`, {});
+      loadAll();
+    } catch {
+      toast.error("Failed to toggle stock");
+    }
+  };
+
+  const handleSaveSettings = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await hotelApi.patch("/hotel", settingsForm);
+      setHotel(res.data?.data?.hotel || hotel);
+      toast.success("Hotel settings saved");
+    } catch {
+      toast.error("Failed to save settings");
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <Loader2 className="w-8 h-8 text-orange-600 animate-spin" />
+      </div>
+    );
+  }
+
+  const tabs = [
+    { id: "pos", label: "Room Service POS", icon: ShoppingCart },
+    { id: "orders", label: "Live Orders", icon: ChefHat },
+    { id: "menu", label: "Menu & Stock", icon: UtensilsCrossed },
+    { id: "reports", label: "Reports", icon: BarChart3 },
+    { id: "settings", label: "Hotel Settings", icon: Settings },
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50">
+      <aside className="lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col flex-shrink-0">
+        <div className="p-4 border-b border-slate-100 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-slate-900 text-orange-400 flex items-center justify-center">
+            <Building2 className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-sm font-black text-slate-900 truncate">{hotel?.name || "Hotel POS"}</h1>
+            <p className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
+              <BadgeCheck className="w-3 h-3" /> WhatsApp Verified
+            </p>
+          </div>
+        </div>
+
+        <nav className="p-2 flex lg:flex-col gap-1 overflow-x-auto flex-1">
+          {tabs.map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer ${
+                  tab === t.id ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-3 border-t border-slate-100 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-slate-800 truncate">{user?.name}</p>
+            <p className="text-[10px] text-slate-400 truncate">+{user?.phone}</p>
+          </div>
+          <button onClick={handleLogout} className="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 cursor-pointer">
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
+      </aside>
+
+      <main className="flex-1 p-4 sm:p-6 overflow-y-auto">
+        {tab === "pos" && (
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+            <div className="xl:col-span-2 space-y-4">
+              <h2 className="text-xl font-black text-slate-900">Room Service & Billing POS</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {menu.map((item) => {
+                  const qty = cart[item.id]?.quantity || 0;
+                  const out = item.isAvailable === false;
+                  return (
+                    <button
+                      key={item.id}
+                      disabled={out}
+                      onClick={() => changeQty(item, 1)}
+                      className={`p-3.5 rounded-2xl border text-left cursor-pointer ${
+                        out ? "opacity-50 bg-slate-100" : qty > 0 ? "bg-orange-50 border-orange-300" : "bg-white border-slate-200 hover:border-orange-300"
+                      }`}
+                    >
+                      <p className="text-xs font-bold text-slate-900 line-clamp-2">{item.name}</p>
+                      <p className="text-sm font-black text-orange-600 mt-1">₹{item.price}</p>
+                      {qty > 0 && <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-orange-600 text-white text-[10px] font-black">{qty}x</span>}
+                    </button>
+                  );
+                })}
+                {menu.length === 0 && <p className="col-span-full p-8 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">Add items in Menu & Stock first.</p>}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl border border-slate-200 p-5 space-y-4 h-fit">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-black text-slate-900">Current Bill</h3>
+                {cartItems.length > 0 && (
+                  <button onClick={() => setCart({})} className="text-[11px] font-bold text-rose-600 flex items-center gap-1 cursor-pointer">
+                    <Trash2 className="w-3.5 h-3.5" /> Clear
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+                {[{ id: "room_service", l: "Room" }, { id: "dine_in", l: "Dine-in" }, { id: "takeaway", l: "Takeaway" }].map((t) => (
+                  <button key={t.id} onClick={() => setOrderType(t.id)} className={`py-1.5 rounded-xl border cursor-pointer ${orderType === t.id ? "bg-slate-900 text-white" : "bg-slate-50 text-slate-600 border-slate-200"}`}>
+                    {t.l}
+                  </button>
+                ))}
+              </div>
+
+              <input value={roomOrTable} onChange={(e) => setRoomOrTable(e.target.value)} placeholder={orderType === "room_service" ? "Room number (e.g. 204)" : "Table / reference"} className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+              <input value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder="Guest name" className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+
+              <div className="divide-y divide-slate-100 max-h-56 overflow-y-auto">
+                {cartItems.map((i) => (
+                  <div key={i.id} className="py-2 flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-800">{i.name}</span>
+                    <div className="flex items-center gap-1.5">
+                      <button onClick={() => changeQty(i, -1)} className="w-6 h-6 rounded bg-slate-100 flex items-center justify-center cursor-pointer"><Minus className="w-3 h-3" /></button>
+                      <span className="font-black w-4 text-center">{i.quantity}</span>
+                      <button onClick={() => changeQty(i, 1)} className="w-6 h-6 rounded bg-orange-100 text-orange-700 flex items-center justify-center cursor-pointer"><Plus className="w-3 h-3" /></button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl">
+                <option value="cash">Cash</option>
+                <option value="upi">UPI</option>
+                <option value="card">Card</option>
+                <option value="room_folio">Charge to Room Folio</option>
+              </select>
+
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <input type="checkbox" checked={markPaid} onChange={(e) => setMarkPaid(e.target.checked)} className="accent-orange-600" />
+                Mark Paid
+              </label>
+
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                <span className="text-xs font-bold text-slate-500">Total</span>
+                <span className="text-xl font-black text-slate-900">₹{total.toFixed(2)}</span>
+              </div>
+
+              <button disabled={cartItems.length === 0 || submitting} onClick={handleCreateOrder} className="w-full py-3 rounded-2xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white text-sm font-black cursor-pointer">
+                {submitting ? "Creating..." : "Create Order"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {tab === "orders" && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-black text-slate-900">Live Orders</h2>
+              <button onClick={loadAll} className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer">
+                <RefreshCw className="w-3.5 h-3.5" /> Refresh
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {orders.map((o) => (
+                <div key={o.id} className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono font-black text-slate-900">#{o.orderNumber}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-black uppercase">{o.status}</span>
+                  </div>
+                  <p className="text-slate-500 font-medium">{o.guestName}{o.roomOrTable ? ` • ${o.roomOrTable}` : ""} • {o.orderType.replace(/_/g, " ")}</p>
+                  <div className="border-y border-slate-100 py-2 space-y-1">
+                    {(o.items || []).map((i, idx) => <p key={idx} className="font-semibold text-slate-800">{i.quantity}x {i.name}</p>)}
+                  </div>
+                  <div className="flex items-center justify-between font-bold">
+                    <span className="uppercase text-slate-500">{o.paymentMethod} • {o.paymentStatus}</span>
+                    <span>₹{o.totalAmount}</span>
+                  </div>
+                  <div className="flex gap-1.5">
+                    {o.status === "confirmed" && <button onClick={() => handleUpdateOrder(o.id, { status: "preparing" })} className="flex-1 py-1.5 rounded-xl bg-amber-500 text-white font-bold cursor-pointer">Prepare</button>}
+                    {o.status === "preparing" && <button onClick={() => handleUpdateOrder(o.id, { status: "ready" })} className="flex-1 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">Ready</button>}
+                    {o.status === "ready" && <button onClick={() => handleUpdateOrder(o.id, { status: "completed", paymentStatus: "paid" })} className="flex-1 py-1.5 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">Complete & Paid</button>}
+                  </div>
+                </div>
+              ))}
+              {orders.length === 0 && <p className="col-span-full p-8 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">No orders yet.</p>}
+            </div>
+          </div>
+        )}
+
+        {tab === "menu" && (
+          <div className="space-y-4">
+            <h2 className="text-xl font-black text-slate-900">Menu & Stock</h2>
+            <form onSubmit={handleAddMenu} className="p-4 rounded-2xl bg-white border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+              <input required value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="Item name" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+              <input required type="number" min="0" step="0.01" value={itemPrice} onChange={(e) => setItemPrice(e.target.value)} placeholder="Price (₹)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+              <input value={itemCategory} onChange={(e) => setItemCategory(e.target.value)} placeholder="Category" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+              <button type="submit" className="px-4 py-2 rounded-xl bg-orange-600 text-white font-bold cursor-pointer">+ Add Item</button>
+            </form>
+            <div className="bg-white rounded-3xl border border-slate-200 divide-y divide-slate-100">
+              {menu.map((item) => (
+                <div key={item.id} className="p-4 flex items-center justify-between text-xs">
+                  <div><p className="font-bold text-slate-900">{item.name}</p><p className="text-slate-500">{item.category} • ₹{item.price}</p></div>
+                  <button onClick={() => handleToggleStock(item.id)} className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer ${item.isAvailable !== false ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
+                    {item.isAvailable !== false ? "In Stock" : "Out of Stock"}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === "reports" && (
+          <div className="space-y-4">
+            <h2 className="text-xl font-black text-slate-900">Reports</h2>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { label: "Total Revenue", val: `₹${reports?.totalRevenue ?? 0}` },
+                { label: "Today Revenue", val: `₹${reports?.todayRevenue ?? 0}` },
+                { label: "Total Orders", val: reports?.totalOrders ?? 0 },
+                { label: "Paid Orders", val: reports?.paidOrders ?? 0 },
+              ].map((c) => (
+                <div key={c.label} className="p-5 rounded-3xl bg-white border border-slate-200">
+                  <p className="text-[10px] font-bold uppercase text-slate-400">{c.label}</p>
+                  <p className="text-2xl font-black text-slate-900 mt-1">{c.val}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === "settings" && (
+          <form onSubmit={handleSaveSettings} className="max-w-xl p-6 rounded-3xl bg-white border border-slate-200 space-y-4 text-xs">
+            <h2 className="text-xl font-black text-slate-900">Hotel Settings</h2>
+            <input value={settingsForm.name} onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })} placeholder="Hotel name" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+            <input value={settingsForm.address} onChange={(e) => setSettingsForm({ ...settingsForm, address: e.target.value })} placeholder="Address" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+            <div className="grid grid-cols-2 gap-3">
+              <input value={settingsForm.city} onChange={(e) => setSettingsForm({ ...settingsForm, city: e.target.value })} placeholder="City" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+              <input value={settingsForm.gstNumber} onChange={(e) => setSettingsForm({ ...settingsForm, gstNumber: e.target.value })} placeholder="GST Number (optional)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+            </div>
+            <input value={settingsForm.operatingHours} onChange={(e) => setSettingsForm({ ...settingsForm, operatingHours: e.target.value })} placeholder="Operating hours" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+            <button type="submit" className="px-5 py-2.5 rounded-xl bg-orange-600 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+              <Save className="w-4 h-4" /> Save Settings
+            </button>
+          </form>
+        )}
+      </main>
+    </div>
+  );
+}
