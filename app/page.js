@@ -95,7 +95,15 @@ export default function HotelPosDashboard() {
   const [user, setUser] = useState(null);
   const [hotel, setHotel] = useState(null);
   const [features, setFeatures] = useState(null);
-  const [tab, setTab] = useState("dashboard");
+  const [tab, setTab] = useState(() => {
+    if (typeof window !== "undefined") {
+      const fromUrl = new URLSearchParams(window.location.search).get("tab");
+      if (fromUrl) return fromUrl;
+      const fromStore = sessionStorage.getItem("hotelPosActiveTab");
+      if (fromStore) return fromStore;
+    }
+    return "dashboard";
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState({
     overview: true,
@@ -175,7 +183,7 @@ export default function HotelPosDashboard() {
       if (typeof window !== "undefined" && meData.hotel) {
         const portalSlug = meData.hotel.slug || meData.hotel.id;
         if (portalSlug && window.location.pathname === "/") {
-          window.history.replaceState(null, "", `/${portalSlug}`);
+          window.history.replaceState(null, "", `/${portalSlug}${window.location.search}`);
         }
       }
       if (meData.features && typeof meData.features === "object") {
@@ -468,7 +476,13 @@ export default function HotelPosDashboard() {
   const handleSelectTab = (id) => {
     setTab(id);
     setMobileMenuOpen(false);
-    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("hotelPosActiveTab", id);
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", id);
+      window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+      window.scrollTo({ top: 0 });
+    }
   };
 
   const sidebarContent = (
