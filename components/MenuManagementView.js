@@ -115,6 +115,39 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
     });
   };
 
+  const handleImageFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select a valid image file (JPG, PNG, WEBP)");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 600;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL("image/jpeg", 0.78);
+        setModal((prev) => ({ ...prev, imageUrl: compressed }));
+        toast.success("Image uploaded!");
+      };
+      img.onerror = () => toast.error("Could not process image");
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
     if (!modal || busy) return;
@@ -143,7 +176,7 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
     };
 
     if (!payload.name || !payload.description || !payload.imageUrl) {
-      toast.error("Food Name, Detail (Description), and Image URL are required!");
+      toast.error("Food Name, Detail (Description), and Food Image upload are required!");
       setBusy(false);
       return;
     }
@@ -327,14 +360,34 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
             <div className="p-4 overflow-y-auto space-y-3">
               <div className="p-3 rounded-2xl bg-orange-50/70 border border-orange-200 space-y-2.5">
                 <p className="text-[10px] font-black uppercase text-orange-700">Required Details (*)</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <input required value={modal.name} onChange={(e) => setModal({ ...modal, name: e.target.value })} placeholder="Food Name *" className="px-3 py-2 bg-white border border-orange-200 rounded-xl font-bold" />
-                  <input required value={modal.imageUrl} onChange={(e) => setModal({ ...modal, imageUrl: e.target.value })} placeholder="Food Image URL *" className="px-3 py-2 bg-white border border-orange-200 rounded-xl" />
-                </div>
+                <input required value={modal.name} onChange={(e) => setModal({ ...modal, name: e.target.value })} placeholder="Food Name *" className="w-full px-3 py-2 bg-white border border-orange-200 rounded-xl font-bold" />
                 <textarea required rows={2} value={modal.description || ""} onChange={(e) => setModal({ ...modal, description: e.target.value })} placeholder="Food Detail / Description *" className="w-full px-3 py-2 bg-white border border-orange-200 rounded-xl" />
-                {modal.imageUrl && (
-                  <img src={modal.imageUrl} alt="Preview" className="w-20 h-20 rounded-xl object-cover border border-orange-200" />
-                )}
+                <div className="flex flex-wrap items-center gap-3">
+                  {modal.imageUrl ? (
+                    <img src={modal.imageUrl} alt="Preview" className="w-20 h-20 rounded-xl object-cover border border-orange-200 flex-shrink-0" />
+                  ) : (
+                    <div className="w-20 h-20 rounded-xl border-2 border-dashed border-orange-300 bg-white flex items-center justify-center text-[10px] font-bold text-orange-500 text-center px-1 flex-shrink-0">
+                      No Photo
+                    </div>
+                  )}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-xs">
+                      <Upload className="w-3.5 h-3.5" />
+                      {modal.imageUrl ? "Change Food Photo" : "Upload Food Photo *"}
+                      <input type="file" accept="image/*" onChange={handleImageFile} className="hidden" />
+                    </label>
+                    {modal.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setModal({ ...modal, imageUrl: "" })}
+                        className="text-[10px] font-bold text-rose-600 hover:underline text-left cursor-pointer"
+                      >
+                        Remove photo
+                      </button>
+                    )}
+                    <p className="text-[10px] text-slate-500">JPG, PNG or WEBP • Auto-compressed</p>
+                  </div>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
