@@ -322,6 +322,12 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
         )}
       </div>
 
+      {/* Powered by College Crave Badge */}
+      <div className="max-w-3xl mx-auto px-4 mt-8 mb-4 flex items-center justify-center gap-2 text-[11px] font-bold text-slate-400">
+        <img src="/logo.jpg" alt="College Crave" className="w-5 h-5 rounded-md object-cover border border-orange-200" />
+        <span>Powered by <span className="text-orange-600 font-black">College Crave POS</span></span>
+      </div>
+
       {/* Sticky Cart Bar */}
       {cartItems.length > 0 && (
         <div className="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 p-3 z-40">

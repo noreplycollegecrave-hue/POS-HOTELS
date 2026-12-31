@@ -473,43 +473,57 @@ export default function HotelPosDashboard() {
 
   const sidebarContent = (
     <>
-      <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
-            <Building2 className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-sm font-black text-slate-900 truncate">{hotel?.name || "College Crave RMS"}</h1>
-            {hotel?.slug || hotel?.id ? (
-              <button
-                type="button"
-                onClick={() => {
-                  const s = hotel?.slug || hotel?.id;
-                  navigator.clipboard.writeText(`https://pos.collegecrave.in/${s}`);
-                  toast.success(`Copied portal URL /${s}`);
-                }}
-                title="Click to copy your Hotel Portal link"
-                className="text-[9px] font-mono font-bold text-orange-600 hover:underline truncate max-w-[140px] block cursor-pointer"
-              >
-                /{hotel?.slug || hotel?.id}
-              </button>
-            ) : null}
-            <p className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
-              <BadgeCheck className="w-3 h-3 flex-shrink-0" />
-              <span>Verified</span>
-              <span className="inline-flex items-center gap-1 ml-1 text-emerald-700">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live
-              </span>
-            </p>
+      {/* College Crave Platform Brand Strip */}
+      <div className="px-4 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 text-white flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <img
+            src="/logo.jpg"
+            alt="College Crave"
+            className="w-7 h-7 rounded-lg object-cover border border-white/40 flex-shrink-0"
+          />
+          <div className="min-w-0 leading-tight">
+            <p className="text-xs font-black tracking-tight truncate">College Crave</p>
+            <p className="text-[9px] font-bold text-orange-100 uppercase tracking-wider">POS Platform</p>
           </div>
         </div>
         <button
           onClick={() => setMobileMenuOpen(false)}
           aria-label="Close navigation menu"
-          className="lg:hidden p-2 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer flex-shrink-0"
+          className="lg:hidden p-1.5 rounded-lg hover:bg-white/20 text-white cursor-pointer flex-shrink-0"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
+      </div>
+
+      {/* Active Hotel / Business Header */}
+      <div className="p-3.5 border-b border-slate-100 flex items-center gap-2.5">
+        <div className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-200 text-orange-600 flex items-center justify-center flex-shrink-0">
+          <Building2 className="w-4.5 h-4.5" />
+        </div>
+        <div className="min-w-0">
+          <h1 className="text-sm font-black text-slate-900 truncate">{hotel?.name || "My Restaurant"}</h1>
+          {hotel?.slug || hotel?.id ? (
+            <button
+              type="button"
+              onClick={() => {
+                const s = hotel?.slug || hotel?.id;
+                navigator.clipboard.writeText(`https://pos.collegecrave.in/${s}`);
+                toast.success(`Copied portal URL /${s}`);
+              }}
+              title="Click to copy your Hotel Portal link"
+              className="text-[9px] font-mono font-bold text-orange-600 hover:underline truncate max-w-[140px] block cursor-pointer"
+            >
+              /{hotel?.slug || hotel?.id}
+            </button>
+          ) : null}
+          <p className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
+            <BadgeCheck className="w-3 h-3 flex-shrink-0" />
+            <span>Verified</span>
+            <span className="inline-flex items-center gap-1 ml-1 text-emerald-700">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live
+            </span>
+          </p>
+        </div>
       </div>
 
       {!online && (
@@ -635,8 +649,13 @@ export default function HotelPosDashboard() {
           >
             <Menu className="w-5 h-5" />
           </button>
+          <img
+            src="/logo.jpg"
+            alt="College Crave"
+            className="w-7 h-7 rounded-lg object-cover border border-orange-200 flex-shrink-0"
+          />
           <div className="min-w-0">
-            <p className="text-xs font-black text-slate-900 truncate">{hotel?.name || "College Crave RMS"}</p>
+            <p className="text-xs font-black text-slate-900 truncate">{hotel?.name || "College Crave POS"}</p>
             <p className="text-[10px] font-bold text-orange-600 truncate">{activeTabLabel}</p>
           </div>
         </div>

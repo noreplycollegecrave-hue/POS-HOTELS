@@ -170,11 +170,13 @@ export default function HotelLoginPage() {
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-orange-50 via-white to-slate-100">
       <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-7 space-y-5">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 text-white flex items-center justify-center shadow-sm">
-            <Building2 className="w-6 h-6 text-orange-400" />
-          </div>
+          <img
+            src="/logo.jpg"
+            alt="College Crave"
+            className="w-12 h-12 rounded-2xl object-cover shadow-sm border border-orange-200 flex-shrink-0"
+          />
           <div>
-            <h1 className="text-xl font-black text-slate-900">College Crave Hotel POS</h1>
+            <h1 className="text-xl font-black text-slate-900">College Crave POS</h1>
             <p className="text-xs text-slate-500 font-medium">Partner Login Portal (ID, WhatsApp or Google)</p>
           </div>
         </div>
