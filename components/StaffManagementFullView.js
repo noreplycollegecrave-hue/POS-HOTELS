@@ -140,8 +140,14 @@ export default function StaffManagementFullView() {
       setRoleForm({ name: "", permissions: { pos: true, orders: true, tables: true } });
       toast.success("Custom role created!");
       load();
-    } catch {
-      toast.error("Failed to create role");
+    } catch (err) {
+      const status = err?.response?.status;
+      const msg =
+        err?.response?.data?.message ||
+        (status === 404
+          ? "Backend route /staff/roles missing — please redeploy backend/ to Cloud Run."
+          : `Failed to create role${status ? ` (HTTP ${status})` : ""}`);
+      toast.error(msg);
     }
   };
 
