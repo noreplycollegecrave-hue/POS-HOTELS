@@ -421,13 +421,6 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
                 <input value={modal.addonsText} onChange={(e) => setModal({ ...modal, addonsText: e.target.value })} placeholder="Add-ons (e.g. Cheese:40, Butter:20)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
               </div>
 
-              <input value={modal.outletPricesText} onChange={(e) => setModal({ ...modal, outletPricesText: e.target.value })} placeholder="Outlet-wise prices (e.g. Branch1:150, Branch2:170)" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input value={modal.ingredients} onChange={(e) => setModal({ ...modal, ingredients: e.target.value })} placeholder="Ingredients (e.g. Milk, Coffee, Sugar)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                <input value={modal.allergens} onChange={(e) => setModal({ ...modal, allergens: e.target.value })} placeholder="Allergens (e.g. Dairy, Nuts, Gluten)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-              </div>
-
               <label className="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
                 <input type="checkbox" checked={modal.isCombo} onChange={(e) => setModal({ ...modal, isCombo: e.target.checked })} className="accent-orange-600" />
                 Combo Meal
