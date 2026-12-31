@@ -42,6 +42,8 @@ const emptyForm = {
   allergens: "",
   variantsText: "",
   addonsText: "",
+  addonsMode: "auto",
+  selectedAddonIds: [],
   outletPricesText: "",
 };
 
@@ -109,6 +111,8 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
       allergens: m.allergens || "",
       variantsText: formatPairs(m.variants),
       addonsText: formatPairs(m.addons),
+      addonsMode: m.addonsMode || (m.addons?.some((a) => a.menuItemId) ? "manual" : "auto"),
+      selectedAddonIds: Array.isArray(m.addons) ? m.addons.map((a) => a.menuItemId).filter(Boolean) : [],
       outletPricesText: m.outletPrices
         ? Object.entries(m.outletPrices).map(([k, v]) => `${k}:${v}`).join(", ")
         : "",
@@ -155,6 +159,16 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
     const outletPrices = {};
     parsePairs(modal.outletPricesText).forEach((p) => { outletPrices[p.name] = p.price; });
 
+    const autoSuggestedAddons = menu
+      .filter((m) => m.id !== modal.id && m.isAvailable !== false)
+      .slice(0, 6)
+      .map((m) => ({ menuItemId: m.id, name: m.name, price: Number(m.price || 0) }));
+
+    const manualAddons = (modal.selectedAddonIds || [])
+      .map((id) => menu.find((m) => m.id === id))
+      .filter(Boolean)
+      .map((m) => ({ menuItemId: m.id, name: m.name, price: Number(m.price || 0) }));
+
     const payload = {
       name: modal.name.trim(),
       description: (modal.description || "").trim(),
@@ -171,7 +185,8 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
       ingredients: modal.ingredients.trim(),
       allergens: modal.allergens.trim(),
       variants: parsePairs(modal.variantsText),
-      addons: parsePairs(modal.addonsText),
+      addonsMode: modal.addonsMode || "auto",
+      addons: modal.addonsMode === "manual" ? manualAddons : autoSuggestedAddons,
       outletPrices,
     };
 
@@ -416,9 +431,81 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
                 </select>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input value={modal.variantsText} onChange={(e) => setModal({ ...modal, variantsText: e.target.value })} placeholder="Variants (e.g. Half:120, Full:220)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                <input value={modal.addonsText} onChange={(e) => setModal({ ...modal, addonsText: e.target.value })} placeholder="Add-ons (e.g. Cheese:40, Butter:20)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+              <input value={modal.variantsText} onChange={(e) => setModal({ ...modal, variantsText: e.target.value })} placeholder="Variants (e.g. Half:120, Full:220)" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+
+              {/* Menu-Linked Add-ons: Auto Suggest vs Manual Pick from Menu */}
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase text-slate-600">Add-ons (From Existing Menu)</span>
+                  <div className="flex gap-1 bg-white border border-slate-200 p-0.5 rounded-xl">
+                    {[
+                      ["auto", "Auto Suggest"],
+                      ["manual", "Manual Pick"],
+                    ].map(([modeVal, lbl]) => (
+                      <button
+                        key={modeVal}
+                        type="button"
+                        onClick={() => setModal({ ...modal, addonsMode: modeVal })}
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
+                          (modal.addonsMode || "auto") === modeVal
+                            ? "bg-orange-600 text-white"
+                            : "text-slate-600 hover:bg-orange-50"
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {(modal.addonsMode || "auto") === "auto" ? (
+                  <p className="text-[11px] text-slate-500">
+                    System automatically suggests complementary dishes from your live menu (up to 6 items).
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="max-h-36 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {menu.filter((m) => m.id !== modal.id).length === 0 ? (
+                        <p className="col-span-2 text-[11px] text-slate-400">Add more menu items first to pick add-ons.</p>
+                      ) : (
+                        menu
+                          .filter((m) => m.id !== modal.id)
+                          .map((m) => {
+                            const selected = (modal.selectedAddonIds || []).includes(m.id);
+                            return (
+                              <label
+                                key={m.id}
+                                className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${
+                                  selected
+                                    ? "bg-orange-50 border-orange-300 text-orange-800"
+                                    : "bg-white border-slate-200 text-slate-700"
+                                }`}
+                              >
+                                <span className="flex items-center gap-1.5 min-w-0">
+                                  <input
+                                    type="checkbox"
+                                    checked={selected}
+                                    onChange={() =>
+                                      setModal((prev) => {
+                                        const cur = prev.selectedAddonIds || [];
+                                        const next = cur.includes(m.id)
+                                          ? cur.filter((id) => id !== m.id)
+                                          : [...cur, m.id];
+                                        return { ...prev, selectedAddonIds: next };
+                                      })
+                                    }
+                                    className="accent-orange-600"
+                                  />
+                                  <span className="truncate">{m.name}</span>
+                                </span>
+                                <span className="text-orange-600 whitespace-nowrap">₹{m.price}</span>
+                              </label>
+                            );
+                          })
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <label className="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
