@@ -197,6 +197,14 @@ export default function HotelPosDashboard() {
       return;
     }
     loadAll();
+
+    // Realtime background sync every 8 seconds when tab is active
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible" && navigator.onLine) {
+        loadAll();
+      }
+    }, 8000);
+    return () => clearInterval(interval);
   }, [router, loadAll]);
 
   const handleLogout = async () => {
@@ -413,7 +421,11 @@ export default function HotelPosDashboard() {
           <div className="min-w-0">
             <h1 className="text-sm font-black text-slate-900 truncate">{hotel?.name || "College Crave RMS"}</h1>
             <p className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
-              <BadgeCheck className="w-3 h-3 flex-shrink-0" /> WhatsApp Verified
+              <BadgeCheck className="w-3 h-3 flex-shrink-0" />
+              <span>Verified</span>
+              <span className="inline-flex items-center gap-1 ml-1 text-emerald-700">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live
+              </span>
             </p>
           </div>
         </div>
