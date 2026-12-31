@@ -55,7 +55,7 @@ export default function QrManagerView({ hotel, orders = [], onRefresh }) {
       setQrSettings((prev) => prev || sRes.data?.data?.settings || null);
       setDbTables(tRes.data?.data?.tables || []);
       setDbRooms(rmRes.data?.data?.rooms || []);
-    } catch {}
+    } catch { }
   }, []);
 
   const handleBulkCreate = async (e) => {
@@ -161,7 +161,7 @@ export default function QrManagerView({ hotel, orders = [], onRefresh }) {
       await hotelApi.patch(`/service-requests/${id}/resolve`, {});
       toast.success("Request marked done");
       load();
-    } catch {}
+    } catch { }
   };
 
   const printQrCard = (qr) => {
@@ -186,7 +186,7 @@ export default function QrManagerView({ hotel, orders = [], onRefresh }) {
           <img src="${qrImgUrl(qr.url, 320)}" alt="QR Code" onload="window.print()" />
           <p><strong>Scan → Verify on WhatsApp → Order</strong></p>
           <p>Request Bill • Call Waiter • Pay Easily</p>
-          <div class="brand">Powered by College Crave POS</div>
+          <div class="brand">Powered by College Crave Private Limited</div>
         </div>
       </body></html>
     `);
@@ -217,7 +217,7 @@ export default function QrManagerView({ hotel, orders = [], onRefresh }) {
   const markPaid = async (order, paymentMethod) => {
     try {
       await hotelApi.patch(`/orders/${order.id}/status`, { paymentStatus: "paid", paymentMethod, status: "completed" });
-      await hotelApi.post("/qr-sessions/close", { roomOrTable: order.roomOrTable }).catch(() => {});
+      await hotelApi.post("/qr-sessions/close", { roomOrTable: order.roomOrTable }).catch(() => { });
       toast.success(`Paid via ${paymentMethod.toUpperCase()} & session closed!`);
       onRefresh?.();
     } catch {
@@ -254,9 +254,8 @@ export default function QrManagerView({ hotel, orders = [], onRefresh }) {
           <button
             key={k}
             onClick={() => setQrTab(k)}
-            className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer border ${
-              qrTab === k ? "bg-orange-600 text-white border-orange-600" : "bg-white border-slate-200 text-slate-700 hover:bg-orange-50"
-            }`}
+            className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer border ${qrTab === k ? "bg-orange-600 text-white border-orange-600" : "bg-white border-slate-200 text-slate-700 hover:bg-orange-50"
+              }`}
           >
             {lbl}
           </button>

@@ -385,7 +385,7 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
         <div class="center" style="margin-top:6px">
           <div class="bold">Thank you for dining with us!</div>
           <div>Visit Again</div>
-          <div style="font-size:9px;margin-top:3px">Powered by College Crave POS</div>
+          <div style="font-size:9px;margin-top:3px">Powered by College Crave Private Limited</div>
         </div>
       </body></html>`);
     win.document.close();
