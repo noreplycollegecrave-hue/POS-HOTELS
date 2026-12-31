@@ -474,12 +474,21 @@ export function RoleMatrixView({ activeRole, onSwitchRole, onPinLoginSuccess, on
         <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
           <h3 className="font-black text-slate-900 text-sm">Owner Custom Roles ({customRoles.length})</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-            {customRoles.map((cr) => (
-              <div key={cr.id} className="border border-slate-200 rounded-xl p-3">
-                <p className="font-bold text-slate-900">{cr.name}</p>
-                <p className="text-slate-500 text-[11px]">{(cr.permissions || []).join(", ") || "Custom permissions"}</p>
-              </div>
-            ))}
+            {customRoles.map((cr) => {
+              const permList = Array.isArray(cr.permissions)
+                ? cr.permissions
+                : cr.permissions && typeof cr.permissions === "object"
+                ? Object.entries(cr.permissions).filter(([, v]) => Boolean(v)).map(([k]) => k)
+                : typeof cr.permissions === "string" && cr.permissions.trim()
+                ? cr.permissions.split(",").map((s) => s.trim()).filter(Boolean)
+                : [];
+              return (
+                <div key={cr.id} className="border border-slate-200 rounded-xl p-3">
+                  <p className="font-bold text-slate-900">{cr.name}</p>
+                  <p className="text-slate-500 text-[11px]">{permList.length > 0 ? permList.join(", ") : "Custom permissions"}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
