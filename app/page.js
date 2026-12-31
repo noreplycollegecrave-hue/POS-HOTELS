@@ -116,7 +116,9 @@ export default function HotelPosDashboard() {
   const [selectedOutletId, setSelectedOutletId] = useState("all");
   const [activeRole, setActiveRole] = useState("owner");
   const [customPermissions, setCustomPermissions] = useState(null);
+  const [roleOverrides, setRoleOverrides] = useState({});
   const [activeStaffName, setActiveStaffName] = useState(null);
+  const [isStaffLocked, setIsStaffLocked] = useState(false);
   const [online, setOnline] = useState(true);
 
   // POS cart state
@@ -435,16 +437,22 @@ export default function HotelPosDashboard() {
   ]
     .map((g) => ({
       ...g,
-      items: g.items.filter((i) => i.show && canRoleAccessTab(i.id, activeRole, customPermissions)),
+      items: g.items.filter((i) => i.show && canRoleAccessTab(i.id, activeRole, customPermissions, roleOverrides)),
     }))
     .filter((g) => g.items.length > 0);
 
-  const handleSwitchRole = (roleId, perms = null, staffName = null) => {
+  const handleSwitchRole = (roleId, perms = null, staffName = null, locked = false) => {
     setActiveRole(roleId);
     setCustomPermissions(perms);
     setActiveStaffName(staffName);
-    const cfg = getRoleConfig(roleId, perms);
-    if (cfg?.defaultTab) setTab(cfg.defaultTab);
+    setIsStaffLocked(locked);
+    const overrideList = roleOverrides?.[roleId];
+    const cfg = getRoleConfig(roleId, perms || overrideList || null);
+    if (cfg?.defaultTab && canRoleAccessTab(cfg.defaultTab, roleId, perms, roleOverrides)) {
+      setTab(cfg.defaultTab);
+    } else if (Array.isArray(perms || overrideList) && (perms || overrideList)[0]) {
+      setTab((perms || overrideList)[0]);
+    }
     toast.success(`Switched to ${staffName ? `${staffName} (${cfg.label})` : cfg.label}`);
   };
 
@@ -489,20 +497,32 @@ export default function HotelPosDashboard() {
         </div>
       )}
 
-      {/* Live Role-wise Access Switcher */}
+      {/* Live Role-wise Access Switcher (locked when staff logs in via PIN) */}
       <div className="px-3 pt-2 pb-1">
         <label className="block text-[9px] font-black uppercase text-slate-400 mb-1">
           Staff Role View {activeStaffName ? `(${activeStaffName})` : ""}
         </label>
-        <select
-          value={activeRole}
-          onChange={(e) => handleSwitchRole(e.target.value, null, null)}
-          className="w-full px-2.5 py-1.5 text-[11px] font-bold bg-orange-50 border border-orange-200 text-orange-800 rounded-xl cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-        >
-          {POS_ROLES.map((r) => (
-            <option key={r.id} value={r.id}>{r.label}</option>
-          ))}
-        </select>
+        {isStaffLocked ? (
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] font-bold bg-orange-50 border border-orange-200 text-orange-800 rounded-xl">
+            <span className="truncate">{activeStaffName} • {getRoleConfig(activeRole).label}</span>
+            <button
+              onClick={() => handleSwitchRole("owner", null, null, false)}
+              className="text-[10px] underline font-black cursor-pointer whitespace-nowrap"
+            >
+              Exit
+            </button>
+          </div>
+        ) : (
+          <select
+            value={activeRole}
+            onChange={(e) => handleSwitchRole(e.target.value, null, null, false)}
+            className="w-full px-2.5 py-1.5 text-[11px] font-bold bg-orange-50 border border-orange-200 text-orange-800 rounded-xl cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+          >
+            {POS_ROLES.map((r) => (
+              <option key={r.id} value={r.id}>{r.label}</option>
+            ))}
+          </select>
+        )}
       </div>
 
       {/* Live Outlet Switcher */}
@@ -660,9 +680,10 @@ export default function HotelPosDashboard() {
         {tab === "roles" && (
           <RoleMatrixView
             activeRole={activeRole}
-            onSwitchRole={(r) => handleSwitchRole(r, null, null)}
+            onSwitchRole={(r) => handleSwitchRole(r, null, null, false)}
+            onOverridesUpdated={(ov) => setRoleOverrides(ov || {})}
             onPinLoginSuccess={(staff) =>
-              handleSwitchRole(staff.roleKey || "custom", staff.customPermissions || null, staff.name)
+              handleSwitchRole(staff.roleKey || "custom", staff.customPermissions || null, staff.name, true)
             }
           />
         )}

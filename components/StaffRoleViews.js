@@ -268,21 +268,62 @@ export function ReceptionistView() {
 }
 
 // ─── ROLE MATRIX & STAFF PIN SWITCH VIEW ─────────────────────────────────────
-export function RoleMatrixView({ activeRole, onSwitchRole, onPinLoginSuccess }) {
+export function RoleMatrixView({ activeRole, onSwitchRole, onPinLoginSuccess, onOverridesUpdated }) {
   const [customRoles, setCustomRoles] = useState([]);
+  const [roleOverrides, setRoleOverrides] = useState({});
+  const [allTabs, setAllTabs] = useState([]);
+  const [editingRole, setEditingRole] = useState(null);
+  const [draftTabs, setDraftTabs] = useState([]);
+  const [savingOverride, setSavingOverride] = useState(false);
   const [pinForm, setPinForm] = useState({ identifier: "", pin: "" });
   const [loggingIn, setLoggingIn] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const res = await hotelApi.get("/staff-panel/roles");
-      setCustomRoles(res.data?.data?.customRoles || []);
+      const d = res.data?.data || {};
+      setCustomRoles(d.customRoles || []);
+      setRoleOverrides(d.roleOverrides || {});
+      setAllTabs(d.allTabs || []);
+      onOverridesUpdated?.(d.roleOverrides || {});
     } catch {}
-  }, []);
+  }, [onOverridesUpdated]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const openEditor = (role) => {
+    setEditingRole(role);
+    const current = Array.isArray(roleOverrides[role.id]) ? roleOverrides[role.id] : role.allowedTabs;
+    setDraftTabs(current.includes("*") ? [...allTabs] : [...current]);
+  };
+
+  const toggleDraftTab = (tabId) => {
+    setDraftTabs((prev) =>
+      prev.includes(tabId) ? prev.filter((t) => t !== tabId) : [...prev, tabId]
+    );
+  };
+
+  const saveOverride = async () => {
+    if (!editingRole) return;
+    setSavingOverride(true);
+    try {
+      const res = await hotelApi.patch("/staff-panel/roles/overrides", {
+        roleId: editingRole.id,
+        allowedTabs: draftTabs,
+      });
+      const updated = res.data?.data?.overrides || { ...roleOverrides, [editingRole.id]: draftTabs };
+      setRoleOverrides(updated);
+      onOverridesUpdated?.(updated);
+      toast.success(`Saved access for ${editingRole.label}!`);
+      setEditingRole(null);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to save role access");
+    } finally {
+      setSavingOverride(false);
+    }
+  };
 
   const handlePinLogin = async (e) => {
     e.preventDefault();
@@ -340,10 +381,52 @@ export function RoleMatrixView({ activeRole, onSwitchRole, onPinLoginSuccess }) 
         </button>
       </form>
 
+      {/* Owner Per-Role Access Editor Modal */}
+      {editingRole && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full p-5 space-y-4 max-h-[85vh] overflow-y-auto shadow-xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-black text-base text-slate-900">Customize Access: {editingRole.label}</h3>
+                <p className="text-slate-500">Staff will strictly only see the tabs you check below.</p>
+              </div>
+              <button onClick={() => setEditingRole(null)} className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold cursor-pointer">Close</button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {allTabs.map((t) => {
+                const checked = draftTabs.includes(t);
+                return (
+                  <label
+                    key={t}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-xl border font-bold cursor-pointer capitalize ${
+                      checked ? "bg-orange-50 border-orange-300 text-orange-800" : "bg-slate-50 border-slate-200 text-slate-500"
+                    }`}
+                  >
+                    <input type="checkbox" checked={checked} onChange={() => toggleDraftTab(t)} />
+                    <span>{t}</span>
+                  </label>
+                );
+              })}
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button onClick={() => setEditingRole(null)} className="px-4 py-2 rounded-xl bg-slate-100 font-bold cursor-pointer">Cancel</button>
+              <button onClick={saveOverride} disabled={savingOverride} className="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold cursor-pointer">
+                {savingOverride ? "Saving..." : "Save Access"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* All Built-in Roles */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
         {POS_ROLES.map((r) => {
           const isCurrent = activeRole === r.id;
+          const activeTabCount = Array.isArray(roleOverrides[r.id])
+            ? roleOverrides[r.id].length
+            : r.allowedTabs.includes("*")
+            ? "ALL"
+            : r.allowedTabs.length;
           return (
             <div key={r.id} className={`bg-white rounded-2xl border p-4 flex flex-col justify-between gap-2.5 ${isCurrent ? "border-orange-500 ring-1 ring-orange-200" : "border-slate-200"}`}>
               <div className="space-y-1.5">
@@ -354,7 +437,8 @@ export function RoleMatrixView({ activeRole, onSwitchRole, onPinLoginSuccess }) 
                 <p className="text-slate-500">{r.description}</p>
                 <p className="text-[11px] font-bold text-slate-700">
                   <Clock className="w-3 h-3 inline mr-1 text-orange-600" />
-                  Landing: <span className="uppercase">{r.defaultTab}</span> • Tabs: {r.allowedTabs.includes("*") ? "ALL" : r.allowedTabs.length}
+                  Landing: <span className="uppercase">{r.defaultTab}</span> • Tabs: {activeTabCount}
+                  {Array.isArray(roleOverrides[r.id]) && <span className="ml-1 text-orange-600">(Custom)</span>}
                 </p>
                 {r.approvalsRequired.length > 0 && (
                   <p className="text-[10px] text-amber-700 bg-amber-50 rounded-lg p-1.5">
@@ -363,14 +447,24 @@ export function RoleMatrixView({ activeRole, onSwitchRole, onPinLoginSuccess }) 
                   </p>
                 )}
               </div>
-              <button
-                onClick={() => onSwitchRole?.(r.id)}
-                className={`w-full py-1.5 rounded-xl font-bold cursor-pointer ${
-                  isCurrent ? "bg-emerald-600 text-white" : "bg-orange-600 hover:bg-orange-700 text-white"
-                }`}
-              >
-                {isCurrent ? "Active Role" : `Preview as ${r.label.split(" ")[0]}`}
-              </button>
+              <div className="flex gap-1.5">
+                <button
+                  onClick={() => onSwitchRole?.(r.id)}
+                  className={`flex-1 py-1.5 rounded-xl font-bold cursor-pointer ${
+                    isCurrent ? "bg-emerald-600 text-white" : "bg-orange-600 hover:bg-orange-700 text-white"
+                  }`}
+                >
+                  {isCurrent ? "Active" : `Preview`}
+                </button>
+                {r.id !== "owner" && (
+                  <button
+                    onClick={() => openEditor(r)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-orange-50 hover:text-orange-700 font-bold cursor-pointer"
+                  >
+                    Edit Access
+                  </button>
+                )}
+              </div>
             </div>
           );
         })}
