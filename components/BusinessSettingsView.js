@@ -12,8 +12,143 @@ import {
   Plus,
   Trash2,
   Save,
+  Upload,
+  Eye,
+  FileText,
+  X,
 } from "lucide-react";
 import { hotelApi } from "@/lib/hotelApi";
+
+function compressOrReadDoc(file) {
+  return new Promise((resolve, reject) => {
+    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+    const isImg = file.type.startsWith("image/");
+    if (!isPdf && !isImg) {
+      return reject(new Error("Only PDF, JPG, PNG, or WEBP files are allowed."));
+    }
+    if (isPdf) {
+      if (file.size > 450 * 1024) {
+        return reject(new Error("PDF size must be 450 KB or less. Please compress it or upload a clear photo."));
+      }
+      const reader = new FileReader();
+      reader.onload = () => resolve({ dataUrl: reader.result, name: file.name, type: "pdf" });
+      reader.onerror = () => reject(new Error("Failed to read PDF file."));
+      reader.readAsDataURL(file);
+      return;
+    }
+    // Compress image so Firestore doc stays lightweight
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Failed to read image file."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image file."));
+      img.onload = () => {
+        const maxDim = 1200;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+        resolve({ dataUrl, name: file.name, type: "image" });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function openDocumentPreview(dataUrl) {
+  if (!dataUrl) return;
+  if (!dataUrl.startsWith("data:")) {
+    window.open(dataUrl, "_blank", "noopener,noreferrer");
+    return;
+  }
+  try {
+    const [header, base64] = dataUrl.split(",");
+    const mime = (header.match(/data:([^;]+)/) || [])[1] || "application/octet-stream";
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const blob = new Blob([bytes], { type: mime });
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank", "noopener,noreferrer");
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch {
+    toast.error("Unable to preview document");
+  }
+}
+
+function DocumentUploadBox({ label, value, fileName, onUpload, onClear }) {
+  const isPdf = value?.startsWith("data:application/pdf") || (fileName || "").toLowerCase().endsWith(".pdf");
+  const isImage = value && (value.startsWith("data:image/") || /\.(jpg|jpeg|png|webp)(\?|$)/i.test(value));
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-black uppercase text-slate-500">{label}</span>
+        {value && (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => openDocumentPreview(value)}
+              className="px-2 py-0.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Eye className="w-3 h-3" /> View
+            </button>
+            <button
+              type="button"
+              onClick={onClear}
+              className="p-0.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
+              title="Remove document"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {value ? (
+        <div className="p-2.5 rounded-xl bg-white border border-emerald-200 flex items-center gap-2.5">
+          {isImage ? (
+            <img src={value} alt={label} className="w-11 h-11 rounded-lg object-cover border border-slate-200 flex-shrink-0" />
+          ) : (
+            <div className="w-11 h-11 rounded-lg bg-orange-50 border border-orange-200 flex items-center justify-center flex-shrink-0 text-orange-600">
+              <FileText className="w-5 h-5" />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="font-bold text-slate-800 truncate text-[11px]">
+              {fileName || (isPdf ? "Uploaded PDF Document" : "Uploaded Document")}
+            </p>
+            <p className="text-[10px] text-emerald-600 font-semibold">Ready — click Save All Settings</p>
+          </div>
+          <label className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-700 font-bold text-[10px] cursor-pointer whitespace-nowrap">
+            Replace
+            <input type="file" accept=".pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={onUpload} />
+          </label>
+        </div>
+      ) : (
+        <label className="w-full px-3 py-3 rounded-xl bg-white border-2 border-dashed border-orange-200 hover:border-orange-400 hover:bg-orange-50/40 flex items-center justify-center gap-2 cursor-pointer transition">
+          <Upload className="w-4 h-4 text-orange-600 flex-shrink-0" />
+          <div className="text-left">
+            <p className="font-bold text-slate-700 text-[11px]">Upload {label}</p>
+            <p className="text-[10px] text-slate-400">PDF (max 450 KB) or JPG/PNG/WEBP</p>
+          </div>
+          <input type="file" accept=".pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={onUpload} />
+        </label>
+      )}
+    </div>
+  );
+}
 
 export default function BusinessSettingsView({ hotel, onSaved }) {
   const [form, setForm] = useState({
@@ -49,6 +184,27 @@ export default function BusinessSettingsView({ hotel, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [slugStatus, setSlugStatus] = useState(null);
   const [checkingSlug, setCheckingSlug] = useState(false);
+  const [docNames, setDocNames] = useState({ gst: "", fssai: "" });
+
+  const handleDocUpload = async (field, e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const { dataUrl, name } = await compressOrReadDoc(file);
+      if (field === "gst") {
+        setForm((prev) => ({ ...prev, gstDocUrl: dataUrl }));
+        setDocNames((prev) => ({ ...prev, gst: name }));
+        toast.success("GST document ready! Save All Settings par click karein.");
+      } else {
+        setForm((prev) => ({ ...prev, fssaiDocUrl: dataUrl }));
+        setDocNames((prev) => ({ ...prev, fssai: name }));
+        toast.success("FSSAI document ready! Save All Settings par click karein.");
+      }
+    } catch (err) {
+      toast.error(err?.message || "Failed to process document");
+    }
+  };
 
   const checkSlug = async () => {
     const raw = form.slug.trim();
@@ -271,7 +427,16 @@ export default function BusinessSettingsView({ hotel, onSaved }) {
               </span>
             </div>
             <input value={form.gstNumber} onChange={(e) => setForm({ ...form, gstNumber: e.target.value.toUpperCase() })} placeholder="GSTIN" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono" />
-            <input value={form.gstDocUrl} onChange={(e) => setForm({ ...form, gstDocUrl: e.target.value })} placeholder="GST Document URL" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl" />
+            <DocumentUploadBox
+              label="GST Document"
+              value={form.gstDocUrl}
+              fileName={docNames.gst}
+              onUpload={(e) => handleDocUpload("gst", e)}
+              onClear={() => {
+                setForm((prev) => ({ ...prev, gstDocUrl: "" }));
+                setDocNames((prev) => ({ ...prev, gst: "" }));
+              }}
+            />
             {form.gstNumber.trim() && (
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <label className="block">
@@ -309,7 +474,16 @@ export default function BusinessSettingsView({ hotel, onSaved }) {
               </span>
             </div>
             <input value={form.fssaiNumber} onChange={(e) => setForm({ ...form, fssaiNumber: e.target.value })} placeholder="FSSAI License No." className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono" />
-            <input value={form.fssaiDocUrl} onChange={(e) => setForm({ ...form, fssaiDocUrl: e.target.value })} placeholder="FSSAI Document URL" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl" />
+            <DocumentUploadBox
+              label="FSSAI Document"
+              value={form.fssaiDocUrl}
+              fileName={docNames.fssai}
+              onUpload={(e) => handleDocUpload("fssai", e)}
+              onClear={() => {
+                setForm((prev) => ({ ...prev, fssaiDocUrl: "" }));
+                setDocNames((prev) => ({ ...prev, fssai: "" }));
+              }}
+            />
           </div>
         </div>
         <p className="text-[10px] text-slate-400">Editing GST/FSSAI resets verification to Pending until Admin approves.</p>
