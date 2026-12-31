@@ -4,6 +4,14 @@ import { Toaster } from "react-hot-toast";
 export const metadata = {
   title: "College Crave Hotel POS",
   description: "Dedicated Hotel POS, Room Service Billing & Kitchen Terminal powered by College Crave.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/logo.jpg", type: "image/jpeg" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/logo.jpg",
+  },
 };
 
 export default function RootLayout({ children }) {
