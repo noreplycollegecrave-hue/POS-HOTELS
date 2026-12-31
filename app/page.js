@@ -45,6 +45,7 @@ import {
   CreditCard,
   CalendarClock,
   ShieldCheck,
+  BedDouble,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { hotelApi } from "@/lib/hotelApi";
@@ -77,6 +78,7 @@ import AntiTheftSecurityView from "@/components/AntiTheftSecurityView";
 import ReportsAnalyticsView from "@/components/ReportsAnalyticsView";
 import SubscriptionSettingsView from "@/components/SubscriptionSettingsView";
 import { DeliveryExecutiveView, ReceptionistView, RoleMatrixView } from "@/components/StaffRoleViews";
+import HotelPmsView from "@/components/HotelPmsView";
 import { POS_ROLES, getRoleConfig, canRoleAccessTab } from "@/lib/posRoles";
 import {
   StaffManagementView,
@@ -387,6 +389,7 @@ export default function HotelPosDashboard() {
         { id: "online", label: "Online Ordering", icon: Globe, show: isFeatureOn("onlineOrdering") },
         { id: "deliveries", label: "Deliveries", icon: Truck, show: true },
         { id: "reservations", label: "Reservations", icon: CalendarClock, show: true },
+        { id: "pms", label: "Hotel Rooms (PMS)", icon: BedDouble, show: true },
         { id: "whatsapp", label: "WhatsApp Auto", icon: MessageSquareText, show: isFeatureOn("whatsappReports") },
         { id: "integrations", label: "Integrations", icon: PlugZap, show: isFeatureOn("thirdPartyIntegrations") },
       ],
@@ -653,6 +656,7 @@ export default function HotelPosDashboard() {
         {tab === "outlets" && <OutletsManagerView />}
         {tab === "deliveries" && <DeliveryExecutiveView />}
         {tab === "reservations" && <ReceptionistView />}
+        {tab === "pms" && <HotelPmsView />}
         {tab === "roles" && (
           <RoleMatrixView
             activeRole={activeRole}
