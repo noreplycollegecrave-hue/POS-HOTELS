@@ -732,7 +732,15 @@ export default function HotelPosDashboard() {
         )}
 
         {tab === "settings" && (
-          <BusinessSettingsView hotel={hotel} onSaved={(h) => setHotel(h)} />
+          <BusinessSettingsView
+            hotel={hotel}
+            onSaved={(h) => {
+              setHotel(h);
+              if (typeof window !== "undefined" && (h?.slug || h?.id)) {
+                window.history.replaceState(null, "", `/${h.slug || h.id}`);
+              }
+            }}
+          />
         )}
       </main>
     </div>

@@ -18,6 +18,7 @@ import { hotelApi } from "@/lib/hotelApi";
 export default function BusinessSettingsView({ hotel, onSaved }) {
   const [form, setForm] = useState({
     name: "",
+    slug: "",
     description: "",
     email: "",
     phone: "",
@@ -44,11 +45,32 @@ export default function BusinessSettingsView({ hotel, onSaved }) {
   });
   const [holidayInput, setHolidayInput] = useState({ date: "", reason: "" });
   const [saving, setSaving] = useState(false);
+  const [slugStatus, setSlugStatus] = useState(null);
+  const [checkingSlug, setCheckingSlug] = useState(false);
+
+  const checkSlug = async () => {
+    const raw = form.slug.trim();
+    if (!raw) return;
+    setCheckingSlug(true);
+    try {
+      const res = await hotelApi.get(`/hotel/slug-check?slug=${encodeURIComponent(raw)}`);
+      const d = res.data?.data;
+      if (d) {
+        setSlugStatus(d);
+        setForm((prev) => ({ ...prev, slug: d.slug }));
+      }
+    } catch (err) {
+      setSlugStatus({ available: false, reason: err?.response?.data?.message || "Check failed" });
+    } finally {
+      setCheckingSlug(false);
+    }
+  };
 
   useEffect(() => {
     if (!hotel) return;
     setForm({
       name: hotel.name || "",
+      slug: hotel.slug || "",
       description: hotel.description || "",
       email: hotel.email || "",
       phone: hotel.phone || "",
@@ -119,6 +141,56 @@ export default function BusinessSettingsView({ hotel, onSaved }) {
         >
           <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save All Settings"}
         </button>
+      </div>
+
+      {/* Custom Unique Portal URL / Slug */}
+      <div className="p-5 rounded-3xl bg-white border border-orange-200 space-y-3">
+        <h3 className="text-xs font-black uppercase text-orange-700">
+          Custom Portal URL (Unique Slug)
+        </h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex-1 min-w-[220px] flex items-center bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+            <span className="px-3 py-2 text-slate-400 font-mono font-bold border-r border-slate-200 whitespace-nowrap">
+              pos.collegecrave.in/
+            </span>
+            <input
+              value={form.slug}
+              onChange={(e) => {
+                setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") });
+                setSlugStatus(null);
+              }}
+              placeholder="my-cafe-name"
+              className="flex-1 px-3 py-2 bg-transparent font-mono font-bold text-slate-900 focus:outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={checkSlug}
+            disabled={checkingSlug || !form.slug.trim()}
+            className="px-4 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-700 font-bold cursor-pointer disabled:opacity-50"
+          >
+            {checkingSlug ? "Checking..." : "Check Availability"}
+          </button>
+        </div>
+        {slugStatus && (
+          <p className={`text-[11px] font-bold ${slugStatus.available ? "text-emerald-700" : "text-rose-600"}`}>
+            {slugStatus.available ? "✓ " : "✕ "}
+            {slugStatus.reason}
+          </p>
+        )}
+        {(form.slug || hotel?.id) && (
+          <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-bold">
+            <a href={`/${form.slug || hotel.id}`} className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-50 text-slate-700">
+              POS: /{form.slug || hotel.id}
+            </a>
+            <a href={`/qr/${form.slug || hotel.id}?table=T1`} target="_blank" rel="noreferrer" className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-50 text-slate-700">
+              QR Menu: /qr/{form.slug || hotel.id}
+            </a>
+            <a href={`/order/${form.slug || hotel.id}`} target="_blank" rel="noreferrer" className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-50 text-slate-700">
+              Online Store: /order/{form.slug || hotel.id}
+            </a>
+          </div>
+        )}
       </div>
 
       {/* Branding: Logo & Banner */}
