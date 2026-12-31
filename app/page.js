@@ -42,6 +42,7 @@ import {
   Flame,
   FlaskConical,
   Truck,
+  CreditCard,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { hotelApi } from "@/lib/hotelApi";
@@ -72,6 +73,7 @@ import MarketingWhatsAppView from "@/components/MarketingWhatsAppView";
 import FinanceAccountingView from "@/components/FinanceAccountingView";
 import AntiTheftSecurityView from "@/components/AntiTheftSecurityView";
 import ReportsAnalyticsView from "@/components/ReportsAnalyticsView";
+import SubscriptionSettingsView from "@/components/SubscriptionSettingsView";
 import {
   StaffManagementView,
   PayrollView,
@@ -412,6 +414,7 @@ export default function HotelPosDashboard() {
       label: "Business & Settings",
       items: [
         { id: "outlets", label: "Outlets", icon: Store, show: isFeatureOn("multiOutlet") },
+        { id: "subscription", label: "Subscription & Plan", icon: CreditCard, show: true },
         { id: "account", label: "Account & Security", icon: UserCog, show: true },
         { id: "settings", label: "Settings", icon: Settings, show: true },
       ],
@@ -610,6 +613,7 @@ export default function HotelPosDashboard() {
         {tab === "integrations" && <ConfigSectionView section="integrations" />}
         {tab === "audit" && <AntiTheftSecurityView />}
         {tab === "outlets" && <OutletsManagerView />}
+        {tab === "subscription" && <SubscriptionSettingsView />}
         {tab === "account" && <AccountSecurityView user={user} onUserUpdated={(u) => setUser(u)} />}
 
         {tab === "pos" && (
