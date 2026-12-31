@@ -36,7 +36,10 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
     mode === "online" ? "online" : typeParam === "room" ? "room_service" : "qr"
   );
   const [guestName, setGuestName] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
+  const [isNewCustomer, setIsNewCustomer] = useState(false);
+  const [returningName, setReturningName] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [sendingOtp, setSendingOtp] = useState(false);
@@ -134,6 +137,9 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
       const json = await r.json();
       if (!r.ok) return flash(json?.message || "Failed to send OTP");
       setOtpSent(true);
+      setIsNewCustomer(json?.data?.isNewCustomer !== false);
+      setReturningName(json?.data?.existingName || "");
+      if (json?.data?.existingName) setGuestName(json.data.existingName);
       flash(json?.data?.message || "OTP sent to your WhatsApp!");
     } catch {
       flash("Could not send OTP");
@@ -154,6 +160,10 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
       if (!otpSent || otp.trim().length !== 6) {
         return flash("Verify your WhatsApp 6-digit OTP first");
       }
+      if (isNewCustomer) {
+        if (!guestName.trim()) return flash("Please enter your full name (shown on bill)");
+        if (!guestEmail.trim() || !guestEmail.includes("@")) return flash("Please enter a valid email address");
+      }
     }
     setPlacing(true);
     try {
@@ -167,6 +177,7 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
           room: mode === "qr" && room ? room : "",
           deliveryAddress: mode === "online" ? address : "",
           guestName: guestName.trim() || "Guest",
+          guestEmail: guestEmail.trim().toLowerCase(),
           guestPhone: guestPhone.trim(),
           otp: mode === "qr" ? otp.trim() : "",
           note: note.trim(),
@@ -381,13 +392,26 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
               </div>
             </div>
             {mode === "qr" && otpSent && (
-              <input
-                maxLength={6}
-                placeholder="Enter 6-digit WhatsApp OTP *"
-                className="w-full rounded-xl border border-emerald-300 bg-emerald-50/50 px-3 py-2 font-mono font-bold tracking-widest text-center text-sm"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-              />
+              <div className="space-y-2">
+                {isNewCustomer ? (
+                  <div className="p-2.5 rounded-xl bg-orange-50/70 border border-orange-200 space-y-2">
+                    <p className="text-[11px] font-bold text-orange-800">First-time guest? Please enter Name &amp; Email (name appears on your bill).</p>
+                    <input placeholder="Full Name *" className="w-full rounded-xl bg-white border border-orange-200 px-3 py-2" value={guestName} onChange={(e) => setGuestName(e.target.value)} />
+                    <input type="email" placeholder="Email Address *" className="w-full rounded-xl bg-white border border-orange-200 px-3 py-2" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} />
+                  </div>
+                ) : returningName ? (
+                  <p className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5">
+                    Welcome back, {returningName}!
+                  </p>
+                ) : null}
+                <input
+                  maxLength={6}
+                  placeholder="Enter 6-digit WhatsApp OTP *"
+                  className="w-full rounded-xl border border-emerald-300 bg-emerald-50/50 px-3 py-2 font-mono font-bold tracking-widest text-center text-sm"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                />
+              </div>
             )}
             {mode === "qr" ? (
               <input

@@ -42,7 +42,12 @@ export default function SecureTokenQrMenuPage() {
   const sessionKey = `cc_qr_sess_${token}`;
   const [sessionToken, setSessionToken] = useState("");
   const [verifiedPhone, setVerifiedPhone] = useState("");
+  const [verifiedName, setVerifiedName] = useState("");
   const [phoneInput, setPhoneInput] = useState("");
+  const [guestNameInput, setGuestNameInput] = useState("");
+  const [guestEmailInput, setGuestEmailInput] = useState("");
+  const [isNewCustomer, setIsNewCustomer] = useState(false);
+  const [returningName, setReturningName] = useState("");
   const [otpInput, setOtpInput] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [busyOtp, setBusyOtp] = useState(false);
@@ -63,6 +68,7 @@ export default function SecureTokenQrMenuPage() {
         if (saved?.sessionToken) {
           setSessionToken(saved.sessionToken);
           setVerifiedPhone(saved.phone || "");
+          setVerifiedName(saved.guestName || "");
         }
       } catch {}
     }
@@ -167,6 +173,9 @@ export default function SecureTokenQrMenuPage() {
       const json = await r.json();
       if (!r.ok) return flash(json?.message || "Failed to send OTP");
       setOtpSent(true);
+      setIsNewCustomer(json?.data?.isNewCustomer !== false);
+      setReturningName(json?.data?.existingName || "");
+      if (json?.data?.existingName) setGuestNameInput(json.data.existingName);
       flash(json?.data?.message || "OTP sent on WhatsApp!");
     } catch {
       flash("Could not send OTP");
@@ -177,6 +186,12 @@ export default function SecureTokenQrMenuPage() {
 
   const handleVerifySession = async () => {
     if (!hotel?.id || otpInput.trim().length !== 6) return flash("Enter 6-digit OTP");
+    if (isNewCustomer) {
+      if (!guestNameInput.trim()) return flash("Please enter your full name (shown on bill).");
+      if (!guestEmailInput.trim() || !guestEmailInput.includes("@")) {
+        return flash("Please enter a valid email address.");
+      }
+    }
     setBusyOtp(true);
     try {
       const r = await fetch(`${API_BASE}/api/hotel-pos/public/${hotel.id}/otp/verify`, {
@@ -185,6 +200,8 @@ export default function SecureTokenQrMenuPage() {
         body: JSON.stringify({
           phone: phoneInput,
           otp: otpInput.trim(),
+          name: guestNameInput.trim(),
+          email: guestEmailInput.trim().toLowerCase(),
           roomOrTable: targetLabel,
           type: qr?.type || "table",
         }),
@@ -194,7 +211,11 @@ export default function SecureTokenQrMenuPage() {
       const d = json.data;
       setSessionToken(d.sessionToken);
       setVerifiedPhone(d.phone);
-      localStorage.setItem(sessionKey, JSON.stringify({ sessionToken: d.sessionToken, phone: d.phone }));
+      setVerifiedName(d.guestName || guestNameInput.trim());
+      localStorage.setItem(
+        sessionKey,
+        JSON.stringify({ sessionToken: d.sessionToken, phone: d.phone, guestName: d.guestName || guestNameInput.trim() })
+      );
       setOtpInput("");
       setOtpSent(false);
       flash("WhatsApp verified! You can now place orders without repeating OTP.");
@@ -220,6 +241,7 @@ export default function SecureTokenQrMenuPage() {
           table: qr?.type !== "room" ? `Table ${qr?.label}` : "",
           sessionToken,
           qrToken: String(token),
+          guestName: verifiedName || "Guest",
           guestPhone: verifiedPhone,
           idempotencyKey: `qr_${String(token)}_${sessionToken.slice(0, 8)}_${cartItems.map((i) => `${i.id}:${i.quantity}`).join(",")}`,
           note: note.trim(),
@@ -406,9 +428,35 @@ export default function SecureTokenQrMenuPage() {
                       </button>
                     </div>
                     {otpSent && (
-                      <div className="flex gap-2">
-                        <input maxLength={6} placeholder="6-digit OTP" className="flex-1 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 font-mono font-bold tracking-widest text-center" value={otpInput} onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))} />
-                        <button onClick={handleVerifySession} disabled={busyOtp} className="px-4 py-2 rounded-xl bg-orange-600 text-white font-bold cursor-pointer">Verify</button>
+                      <div className="space-y-2 pt-1">
+                        {isNewCustomer ? (
+                          <div className="p-2.5 rounded-xl bg-orange-50/70 border border-orange-200 space-y-2">
+                            <p className="text-[11px] font-bold text-orange-800">First-time guest? Please enter your Name &amp; Email (name appears on your bill).</p>
+                            <input
+                              required
+                              placeholder="Full Name *"
+                              className="w-full rounded-xl bg-white border border-orange-200 px-3 py-2 text-xs font-semibold"
+                              value={guestNameInput}
+                              onChange={(e) => setGuestNameInput(e.target.value)}
+                            />
+                            <input
+                              required
+                              type="email"
+                              placeholder="Email Address *"
+                              className="w-full rounded-xl bg-white border border-orange-200 px-3 py-2 text-xs font-semibold"
+                              value={guestEmailInput}
+                              onChange={(e) => setGuestEmailInput(e.target.value)}
+                            />
+                          </div>
+                        ) : returningName ? (
+                          <p className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5">
+                            Welcome back, {returningName}!
+                          </p>
+                        ) : null}
+                        <div className="flex gap-2">
+                          <input maxLength={6} placeholder="6-digit OTP" className="flex-1 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 font-mono font-bold tracking-widest text-center" value={otpInput} onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))} />
+                          <button onClick={handleVerifySession} disabled={busyOtp} className="px-4 py-2 rounded-xl bg-orange-600 text-white font-bold cursor-pointer">Verify</button>
+                        </div>
                       </div>
                     )}
                   </div>
