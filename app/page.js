@@ -56,6 +56,7 @@ import AccountSecurityView from "@/components/AccountSecurityView";
 import OutletsManagerView from "@/components/OutletsManagerView";
 import BusinessSettingsView from "@/components/BusinessSettingsView";
 import SmartPosBillingView from "@/components/SmartPosBillingView";
+import OrderManagementView from "@/components/OrderManagementView";
 import {
   StaffManagementView,
   PayrollView,
@@ -584,43 +585,7 @@ export default function HotelPosDashboard() {
         )}
 
         {tab === "orders" && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-black text-slate-900">Live Orders & KDS</h2>
-              <button onClick={loadAll} className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer">
-                <RefreshCw className="w-3.5 h-3.5" /> Refresh
-              </button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {orders.map((o) => (
-                <div key={o.id} className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono font-black text-slate-900">#{o.orderNumber}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-black uppercase">{o.status}</span>
-                  </div>
-                  <p className="text-slate-500 font-medium">{o.guestName}{o.roomOrTable ? ` • ${o.roomOrTable}` : ""} • {o.orderType.replace(/_/g, " ")}</p>
-                  <div className="border-y border-slate-100 py-2 space-y-1">
-                    {(o.items || []).map((i, idx) => <p key={idx} className="font-semibold text-slate-800">{i.quantity}x {i.name}</p>)}
-                  </div>
-                  <div className="flex items-center justify-between font-bold">
-                    <span className="uppercase text-slate-500">{o.paymentMethod} • {o.paymentStatus}</span>
-                    <span>₹{o.totalAmount}</span>
-                  </div>
-                  <div className="flex gap-1.5">
-                    {o.status === "confirmed" && <button onClick={() => handleUpdateOrder(o.id, { status: "preparing" })} className="flex-1 py-1.5 rounded-xl bg-amber-500 text-white font-bold cursor-pointer">Prepare</button>}
-                    {o.status === "preparing" && <button onClick={() => handleUpdateOrder(o.id, { status: "ready" })} className="flex-1 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">Ready</button>}
-                    {o.status === "ready" && <button onClick={() => handleUpdateOrder(o.id, { status: "completed", paymentStatus: "paid" })} className="flex-1 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold cursor-pointer">Complete & Paid</button>}
-                    {!["cancelled", "completed"].includes(o.status) && (
-                      <button onClick={() => handleCancelWithAlert(o.id)} className="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 font-bold cursor-pointer" title="Cancel & notify owner">
-                        <XCircle className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-              {orders.length === 0 && <p className="col-span-full p-8 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">No orders yet.</p>}
-            </div>
-          </div>
+          <OrderManagementView orders={orders} onRefresh={loadAll} />
         )}
 
         {tab === "menu" && (
