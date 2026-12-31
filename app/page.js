@@ -67,7 +67,17 @@ export default function HotelPosDashboard() {
   const [itemCategory, setItemCategory] = useState("Room Service");
 
   // Settings form
-  const [settingsForm, setSettingsForm] = useState({ name: "", address: "", city: "", gstNumber: "", operatingHours: "24 Hours", isOpen: true });
+  const [settingsForm, setSettingsForm] = useState({
+    name: "",
+    address: "",
+    city: "",
+    gstNumber: "",
+    gstDocUrl: "",
+    fssaiNumber: "",
+    fssaiDocUrl: "",
+    operatingHours: "24 Hours",
+    isOpen: true,
+  });
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -99,6 +109,9 @@ export default function HotelPosDashboard() {
           address: meData.hotel.address || "",
           city: meData.hotel.city || "",
           gstNumber: meData.hotel.gstNumber || "",
+          gstDocUrl: meData.hotel.gstDocUrl || "",
+          fssaiNumber: meData.hotel.fssaiNumber || "",
+          fssaiDocUrl: meData.hotel.fssaiDocUrl || "",
           operatingHours: meData.hotel.operatingHours || "24 Hours",
           isOpen: meData.hotel.isOpen !== false,
         });
@@ -466,17 +479,69 @@ export default function HotelPosDashboard() {
         )}
 
         {tab === "settings" && (
-          <form onSubmit={handleSaveSettings} className="max-w-xl p-6 rounded-3xl bg-white border border-slate-200 space-y-4 text-xs">
-            <h2 className="text-xl font-black text-slate-900">Business Settings</h2>
-            <input value={settingsForm.name} onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })} placeholder="Restaurant / Hotel name" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-            <input value={settingsForm.address} onChange={(e) => setSettingsForm({ ...settingsForm, address: e.target.value })} placeholder="Address" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-            <div className="grid grid-cols-2 gap-3">
-              <input value={settingsForm.city} onChange={(e) => setSettingsForm({ ...settingsForm, city: e.target.value })} placeholder="City" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-              <input value={settingsForm.gstNumber} onChange={(e) => setSettingsForm({ ...settingsForm, gstNumber: e.target.value })} placeholder="GST Number (optional)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          <form onSubmit={handleSaveSettings} className="max-w-2xl p-6 rounded-3xl bg-white border border-slate-200 space-y-5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xl font-black text-slate-900">Business Settings &amp; Documents</h2>
+              <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
+                hotel?.verificationStatus === "approved"
+                  ? "bg-emerald-100 text-emerald-700"
+                  : hotel?.verificationStatus === "rejected"
+                  ? "bg-rose-100 text-rose-700"
+                  : "bg-amber-100 text-amber-800"
+              }`}>
+                Verification: {hotel?.verificationStatus || "pending"}
+              </span>
             </div>
-            <input value={settingsForm.operatingHours} onChange={(e) => setSettingsForm({ ...settingsForm, operatingHours: e.target.value })} placeholder="Operating hours" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-            <button type="submit" className="px-5 py-2.5 rounded-xl bg-orange-600 text-white font-bold flex items-center gap-1.5 cursor-pointer">
-              <Save className="w-4 h-4" /> Save Settings
+
+            {hotel?.verificationNote && (
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700">
+                <b>Admin Note:</b> {hotel.verificationNote}
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <p className="text-[10px] font-black uppercase text-slate-400">Business Profile</p>
+              <input value={settingsForm.name} onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })} placeholder="Restaurant / Hotel name" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+              <input value={settingsForm.address} onChange={(e) => setSettingsForm({ ...settingsForm, address: e.target.value })} placeholder="Address" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input value={settingsForm.city} onChange={(e) => setSettingsForm({ ...settingsForm, city: e.target.value })} placeholder="City" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+                <input value={settingsForm.operatingHours} onChange={(e) => setSettingsForm({ ...settingsForm, operatingHours: e.target.value })} placeholder="Operating hours" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-100 space-y-3">
+              <p className="text-[10px] font-black uppercase text-slate-400">GST &amp; FSSAI Documents (For Admin Verification)</p>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-800">GST Details</span>
+                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${hotel?.gstVerified ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
+                    {hotel?.gstVerified ? "Verified ✓" : "Pending"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input value={settingsForm.gstNumber} onChange={(e) => setSettingsForm({ ...settingsForm, gstNumber: e.target.value })} placeholder="GST Number (GSTIN)" className="px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono" />
+                  <input value={settingsForm.gstDocUrl} onChange={(e) => setSettingsForm({ ...settingsForm, gstDocUrl: e.target.value })} placeholder="GST Document URL (Drive/PDF link)" className="px-3 py-2 bg-white border border-slate-200 rounded-xl" />
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-800">FSSAI License Details</span>
+                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${hotel?.fssaiVerified ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
+                    {hotel?.fssaiVerified ? "Verified ✓" : "Pending"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input value={settingsForm.fssaiNumber} onChange={(e) => setSettingsForm({ ...settingsForm, fssaiNumber: e.target.value })} placeholder="FSSAI License Number" className="px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono" />
+                  <input value={settingsForm.fssaiDocUrl} onChange={(e) => setSettingsForm({ ...settingsForm, fssaiDocUrl: e.target.value })} placeholder="FSSAI Document URL (Drive/PDF link)" className="px-3 py-2 bg-white border border-slate-200 rounded-xl" />
+                </div>
+              </div>
+              <p className="text-[10px] text-slate-400">Note: Editing GST/FSSAI details resets verification to Pending until College Crave Admin reviews them.</p>
+            </div>
+
+            <button type="submit" className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+              <Save className="w-4 h-4" /> Save Settings &amp; Documents
             </button>
           </form>
         )}
