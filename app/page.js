@@ -48,6 +48,7 @@ export default function HotelPosDashboard() {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState(null);
   const [hotel, setHotel] = useState(null);
+  const [features, setFeatures] = useState(null);
   const [tab, setTab] = useState("dashboard");
   const [dashboard, setDashboard] = useState(null);
   const [menu, setMenu] = useState([]);
@@ -105,6 +106,20 @@ export default function HotelPosDashboard() {
       }
       setUser(meData.user);
       setHotel(meData.hotel);
+      if (meData.features && typeof meData.features === "object") {
+        setFeatures(meData.features);
+        const f = meData.features;
+        setTab((cur) => {
+          if (cur === "pos" && f.pos === false) return "dashboard";
+          if (cur === "orders" && f.kot === false && f.kds === false) return "dashboard";
+          if (cur === "tables" && f.tables === false) return "dashboard";
+          if (cur === "inventory" && f.inventory === false) return "dashboard";
+          if (cur === "expenses" && f.expenses === false) return "dashboard";
+          if (cur === "shifts" && f.shifts === false) return "dashboard";
+          if (cur === "crm" && f.crm === false) return "dashboard";
+          return cur;
+        });
+      }
       if (meData.hotel) {
         setSettingsForm({
           name: meData.hotel.name || "",
@@ -258,21 +273,26 @@ export default function HotelPosDashboard() {
     );
   }
 
+  const isFeatureOn = (key) => {
+    if (!features) return true; // Safe fallback before /auth/me resolves or on older backend
+    return features[key] !== false;
+  };
+
   const tabs = [
-    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { id: "pos", label: "Smart POS", icon: ShoppingCart },
-    { id: "orders", label: "Orders & KDS", icon: ChefHat },
-    { id: "tables", label: "Tables & Floor", icon: Grid2x2 },
-    { id: "menu", label: "Menu & Stock", icon: UtensilsCrossed },
-    { id: "inventory", label: "Inventory", icon: Boxes },
-    { id: "expenses", label: "Expenses", icon: ReceiptText },
-    { id: "shifts", label: "Cash & Shifts", icon: Banknote },
-    { id: "crm", label: "Customers CRM", icon: Users },
-    { id: "audit", label: "Anti-Theft Log", icon: ShieldAlert },
-    { id: "outlets", label: "Outlets", icon: Store },
-    { id: "account", label: "Account & Security", icon: UserCog },
-    { id: "settings", label: "Settings", icon: Settings },
-  ];
+    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, show: true },
+    { id: "pos", label: "Smart POS", icon: ShoppingCart, show: isFeatureOn("pos") },
+    { id: "orders", label: "Orders & KDS", icon: ChefHat, show: isFeatureOn("kot") || isFeatureOn("kds") },
+    { id: "tables", label: "Tables & Floor", icon: Grid2x2, show: isFeatureOn("tables") },
+    { id: "menu", label: "Menu & Stock", icon: UtensilsCrossed, show: true },
+    { id: "inventory", label: "Inventory", icon: Boxes, show: isFeatureOn("inventory") },
+    { id: "expenses", label: "Expenses", icon: ReceiptText, show: isFeatureOn("expenses") },
+    { id: "shifts", label: "Cash & Shifts", icon: Banknote, show: isFeatureOn("shifts") },
+    { id: "crm", label: "Customers CRM", icon: Users, show: isFeatureOn("crm") },
+    { id: "audit", label: "Anti-Theft Log", icon: ShieldAlert, show: true },
+    { id: "outlets", label: "Outlets", icon: Store, show: true },
+    { id: "account", label: "Account & Security", icon: UserCog, show: true },
+    { id: "settings", label: "Settings", icon: Settings, show: true },
+  ].filter((t) => t.show);
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50">
