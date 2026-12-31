@@ -279,10 +279,17 @@ export default function PublicOrderingClient({ hotelId, mode = "qr" }) {
               const qty = cart[item.id]?.quantity || 0;
               return (
                 <div key={item.id} className="bg-white rounded-2xl border border-slate-200 p-3.5 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-bold text-sm text-slate-900 truncate">{item.name}</p>
-                    <p className="text-[11px] text-slate-500">{item.category || "General"}</p>
-                    <p className="text-sm font-black text-orange-600 mt-1">{inr(item.price)}</p>
+                  <div className="flex items-center gap-3 min-w-0">
+                    {item.imageUrl && (
+                      <img src={item.imageUrl} alt={item.name} className="w-16 h-16 rounded-xl object-cover border border-slate-200 flex-shrink-0" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-slate-900 truncate">{item.name}</p>
+                      {item.description && (
+                        <p className="text-[11px] text-slate-500 line-clamp-2">{item.description}</p>
+                      )}
+                      <p className="text-sm font-black text-orange-600 mt-1">{inr(item.price)}</p>
+                    </div>
                   </div>
                   {qty === 0 ? (
                     <button

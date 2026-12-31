@@ -33,6 +33,7 @@ const emptyForm = {
   dineInPrice: "",
   deliveryPrice: "",
   imageUrl: "",
+  description: "",
   dietType: "veg",
   isCombo: false,
   comboItems: "",
@@ -99,6 +100,7 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
       dineInPrice: m.dineInPrice ?? m.price ?? "",
       deliveryPrice: m.deliveryPrice ?? m.price ?? "",
       imageUrl: m.imageUrl || "",
+      description: m.description || "",
       dietType: m.dietType || (m.isVeg === false ? "non_veg" : "veg"),
       isCombo: Boolean(m.isCombo),
       comboItems: m.comboItems || "",
@@ -122,6 +124,7 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
 
     const payload = {
       name: modal.name.trim(),
+      description: (modal.description || "").trim(),
       category: modal.category.trim() || "General",
       subcategory: modal.subcategory.trim(),
       price: Number(modal.price || 0),
@@ -138,6 +141,12 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
       addons: parsePairs(modal.addonsText),
       outletPrices,
     };
+
+    if (!payload.name || !payload.description || !payload.imageUrl) {
+      toast.error("Food Name, Detail (Description), and Image URL are required!");
+      setBusy(false);
+      return;
+    }
 
     try {
       if (modal.id) {
@@ -316,10 +325,21 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
               <button type="button" onClick={() => setModal(null)} className="p-1.5 rounded-xl hover:bg-slate-100 cursor-pointer"><X className="w-4 h-4 text-slate-500" /></button>
             </div>
             <div className="p-4 overflow-y-auto space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <input required value={modal.name} onChange={(e) => setModal({ ...modal, name: e.target.value })} placeholder="Product Name" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold" />
-                <input value={modal.category} onChange={(e) => setModal({ ...modal, category: e.target.value })} placeholder="Category" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                <input value={modal.subcategory} onChange={(e) => setModal({ ...modal, subcategory: e.target.value })} placeholder="Subcategory" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+              <div className="p-3 rounded-2xl bg-orange-50/70 border border-orange-200 space-y-2.5">
+                <p className="text-[10px] font-black uppercase text-orange-700">Required Details (*)</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input required value={modal.name} onChange={(e) => setModal({ ...modal, name: e.target.value })} placeholder="Food Name *" className="px-3 py-2 bg-white border border-orange-200 rounded-xl font-bold" />
+                  <input required value={modal.imageUrl} onChange={(e) => setModal({ ...modal, imageUrl: e.target.value })} placeholder="Food Image URL *" className="px-3 py-2 bg-white border border-orange-200 rounded-xl" />
+                </div>
+                <textarea required rows={2} value={modal.description || ""} onChange={(e) => setModal({ ...modal, description: e.target.value })} placeholder="Food Detail / Description *" className="w-full px-3 py-2 bg-white border border-orange-200 rounded-xl" />
+                {modal.imageUrl && (
+                  <img src={modal.imageUrl} alt="Preview" className="w-20 h-20 rounded-xl object-cover border border-orange-200" />
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input value={modal.category} onChange={(e) => setModal({ ...modal, category: e.target.value })} placeholder="Category (optional)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+                <input value={modal.subcategory} onChange={(e) => setModal({ ...modal, subcategory: e.target.value })} placeholder="Subcategory (optional)" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -335,8 +355,7 @@ export default function MenuManagementView({ hotel, menu = [], onRefresh }) {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input value={modal.imageUrl} onChange={(e) => setModal({ ...modal, imageUrl: e.target.value })} placeholder="Product Image URL" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                <select value={modal.scheduleSlot} onChange={(e) => setModal({ ...modal, scheduleSlot: e.target.value })} className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold">
+                <select value={modal.scheduleSlot} onChange={(e) => setModal({ ...modal, scheduleSlot: e.target.value })} className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold sm:col-span-2">
                   <option value="All Day">All Day Menu</option>
                   <option value="Breakfast">Breakfast (6–11 AM)</option>
                   <option value="Lunch">Lunch (12–4 PM)</option>
