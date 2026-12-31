@@ -272,18 +272,20 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
       toast.error("Please allow popups to print the thermal bill.");
       return;
     }
-    const fmt = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const itemsHtml = (ord.items || [])
       .map((i) => {
         const qty = Number(i.quantity || 1);
         const rate = Number(i.price || 0);
         const amt = Number(i.lineTotal ?? rate * qty);
-        return `<div class="item">
-          <span class="item-name">${qty} x ${i.name}${i.note ? `<br/><small style="color:#555">(${i.note})</small>` : ""}</span>
-          <span class="item-amt">${fmt(amt)}</span>
-        </div>`;
+        return `<tr>
+          <td style="text-align:left;padding:3px 0">${i.name}${i.note ? `<br/><small style="color:#555">(${i.note})</small>` : ""}</td>
+          <td style="text-align:center;padding:3px 4px">${qty}</td>
+          <td style="text-align:right;padding:3px 4px">${rate.toFixed(2)}</td>
+          <td style="text-align:right;padding:3px 0">${amt.toFixed(2)}</td>
+        </tr>`;
       })
       .join("");
+    const totalQty = (ord.items || []).reduce((s, i) => s + Number(i.quantity || 1), 0);
     const totalAmt = getOrderTotal(ord);
     const subAmt = Number(ord.subtotal || (ord.items || []).reduce((s, i) => s + Number(i.lineTotal ?? Number(i.price || 0) * Number(i.quantity || 1)), 0));
     const discAmt = Number(ord.discountAmount || 0);
@@ -296,70 +298,73 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
     const sgstAmt = Number(ord.sgstAmount ?? taxAmt / 2);
     const gstPct = Number(ord.taxPercent || (taxableAmt > 0 && taxAmt > 0 ? Math.round((taxAmt / taxableAmt) * 1000) / 10 : 0));
     const halfGstPct = gstPct > 0 ? (gstPct / 2).toFixed(gstPct % 2 === 0 ? 0 : 1) : "";
-    const createdObj = ord.createdAt ? new Date(ord.createdAt) : new Date();
-    const dateStr = createdObj.toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" });
-    const timeStr = createdObj.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false });
-    const outletLine = ord.outletName || hotel?.outletName || "";
+    const preRoundTotal = taxableAmt + pkgAmt + delAmt + customAmt + taxAmt;
+    const roundOff = Math.round((totalAmt - preRoundTotal) * 100) / 100;
+    const paidAmt = Number(ord.paidAmount ?? (String(ord.paymentStatus || "").toLowerCase() === "paid" ? totalAmt : 0));
+    const balanceDue = Math.max(0, totalAmt - paidAmt);
     const isPaid = String(ord.paymentStatus || "").toLowerCase() === "paid";
-    const payMode = String(ord.paymentMethod || "pending").toLowerCase();
+    const dt = ord.createdAt ? new Date(ord.createdAt).toLocaleString("en-IN") : new Date().toLocaleString("en-IN");
+    const outletLine = ord.outletName || hotel?.outletName || "";
+    const sourceLabel = ord.orderType === "room_service" ? "ROOM QR" : ord.orderType === "qr" ? "TABLE QR" : String(ord.orderType || "DINE-IN").toUpperCase().replace(/_/g, " ");
 
-    win.document.write(`<!doctype html><html><head><title>Receipt #${ord.orderNumber || ""}</title>
+    win.document.write(`<!doctype html><html><head><title>Bill #${ord.orderNumber || ""}</title>
       <style>
         @page { margin: 4mm; size: 80mm auto; }
-        body { font-family: 'Courier New', Courier, monospace; width: 72mm; margin: 0 auto; padding: 8px 6px; font-size: 12px; color: #000; line-height: 1.45; }
+        body { font-family: 'Courier New', Courier, monospace; width: 72mm; margin: 0 auto; padding: 6px; font-size: 11px; color: #000; }
         .center { text-align: center; }
         .bold { font-weight: 700; }
-        .dots { border-top: 1px dotted #000; margin: 8px 0; }
-        .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 3px 0; }
-        .meta { display: flex; justify-content: space-between; font-size: 11px; margin: 2px 0; }
-        .item { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin: 3px 0; }
-        .item-name { flex: 1; word-break: break-word; }
-        .item-amt { white-space: nowrap; text-align: right; }
-        .total { display: flex; justify-content: space-between; font-size: 14px; font-weight: 900; margin: 5px 0 2px; }
-        .title { font-size: 18px; font-weight: 900; margin-bottom: 3px; }
-        .small { font-size: 11px; }
+        .line { border-top: 1px dashed #000; margin: 5px 0; }
+        .solid { border-top: 1.5px solid #000; margin: 5px 0; }
+        table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+        th { border-bottom: 1px dashed #000; padding: 3px 0; font-size: 9.5px; }
+        .row { display: flex; justify-content: space-between; margin: 2px 0; }
+        .grand { display: flex; justify-content: space-between; font-size: 14px; font-weight: 900; margin: 4px 0; }
+        .badge { display: inline-block; border: 1px solid #000; padding: 1px 6px; font-size: 9.5px; font-weight: 700; margin-top: 4px; }
       </style></head>
       <body onload="setTimeout(function(){window.print();},150)">
         <div class="center">
-          <div class="title">${hotel?.name || "College Crave POS"}</div>
-          ${outletLine && outletLine !== hotel?.name ? `<div class="bold small">${outletLine}</div>` : ""}
-          ${hotel?.address ? `<div class="small">${hotel.address}${hotel?.city ? `, ${hotel.city}` : ""}</div>` : ""}
-          ${hotel?.state || hotel?.pincode ? `<div class="small">${[hotel?.state, hotel?.pincode].filter(Boolean).join(" ")}</div>` : ""}
-          ${hotel?.phone ? `<div class="small">CONTACT NO: ${hotel.phone}</div>` : ""}
-          ${hotel?.gstNumber ? `<div class="small bold">GSTIN: ${hotel.gstNumber}</div>` : ""}
-          ${hotel?.fssaiNumber ? `<div class="small">FSSAI: ${hotel.fssaiNumber}</div>` : ""}
+          <div class="bold" style="font-size:15px">${(hotel?.name || "College Crave POS").toUpperCase()}</div>
+          ${outletLine && outletLine !== hotel?.name ? `<div class="bold" style="font-size:11px">Outlet: ${outletLine}</div>` : ""}
+          ${hotel?.address ? `<div>${hotel.address}${hotel?.city ? `, ${hotel.city}` : ""}${hotel?.state ? `, ${hotel.state}` : ""}${hotel?.pincode ? ` - ${hotel.pincode}` : ""}</div>` : ""}
+          ${hotel?.phone ? `<div>Ph: +${hotel.phone}</div>` : ""}
+          ${hotel?.email ? `<div>${hotel.email}</div>` : ""}
+          ${hotel?.gstNumber ? `<div class="bold">GSTIN: ${hotel.gstNumber}</div>` : ""}
+          ${hotel?.fssaiNumber ? `<div>FSSAI: ${hotel.fssaiNumber}</div>` : ""}
+          <div class="badge">${isPaid ? (isReprint ? "DUPLICATE PAID RECEIPT" : "TAX INVOICE - PAID") : "PROFORMA BILL - UNPAID"}</div>
         </div>
-
-        <div class="dots"></div>
-        <div class="meta">
-          <span>Date: ${dateStr}</span>
-          <span>Time: ${timeStr}</span>
-          ${ord.roomOrTable ? `<span><b>${ord.roomOrTable}</b></span>` : ""}
-        </div>
-        <div class="dots"></div>
-
-        <div class="row"><span>RECEIPT NO -</span><span class="bold">${ord.orderNumber || "-"}</span></div>
-        <div class="row"><span>CUSTOMER -</span><span>${ord.guestName || "Guest"}</span></div>
-        <div class="row"><span>PAYMENT MODE -</span><span>${payMode}${!isPaid ? " (UNPAID)" : ""}</span></div>
-
-        <div style="margin-top:10px">${itemsHtml}</div>
-
-        <div class="dots"></div>
-        <div class="row"><span>SUBTOTAL:</span><span>${fmt(subAmt)}</span></div>
-        ${discAmt > 0 ? `<div class="row"><span>DISCOUNT:</span><span>-${fmt(discAmt)}</span></div>` : ""}
-        ${pkgAmt > 0 ? `<div class="row"><span>PACKAGING:</span><span>${fmt(pkgAmt)}</span></div>` : ""}
-        ${delAmt > 0 ? `<div class="row"><span>DELIVERY:</span><span>${fmt(delAmt)}</span></div>` : ""}
-        ${customAmt > 0 ? `<div class="row"><span>CHARGES:</span><span>${fmt(customAmt)}</span></div>` : ""}
+        <div class="line"></div>
+        <div class="row"><span>Bill #: <b>${ord.orderNumber || "-"}</b></span><span><b>${sourceLabel}</b></span></div>
+        <div class="row"><span>Date: ${dt}</span></div>
+        ${ord.roomOrTable ? `<div class="row"><span><b>Table/Room:</b></span><span><b>${ord.roomOrTable}</b></span></div>` : ""}
+        <div class="row"><span>Guest: ${ord.guestName || "Guest"}</span><span>${ord.maskedPhone || ""}</span></div>
+        ${ord.cashierName ? `<div class="row"><span>Cashier: ${ord.cashierName}</span></div>` : ""}
+        <div class="line"></div>
+        <table>
+          <thead><tr><th style="text-align:left">ITEM</th><th style="text-align:center">QTY</th><th style="text-align:right">RATE</th><th style="text-align:right">AMT</th></tr></thead>
+          <tbody>${itemsHtml}</tbody>
+        </table>
+        <div class="line"></div>
+        <div class="row"><span>Items: ${(ord.items || []).length} | Qty: ${totalQty}</span><span>Subtotal: <b>₹${subAmt.toFixed(2)}</b></span></div>
+        ${discAmt > 0 ? `<div class="row"><span>Discount</span><span>-₹${discAmt.toFixed(2)}</span></div>` : ""}
+        <div class="row"><span>Taxable Value</span><span>₹${taxableAmt.toFixed(2)}</span></div>
+        ${pkgAmt > 0 ? `<div class="row"><span>Packaging Charge</span><span>₹${pkgAmt.toFixed(2)}</span></div>` : ""}
+        ${delAmt > 0 ? `<div class="row"><span>Delivery Charge</span><span>₹${delAmt.toFixed(2)}</span></div>` : ""}
+        ${customAmt > 0 ? `<div class="row"><span>Service / Other Charge</span><span>₹${customAmt.toFixed(2)}</span></div>` : ""}
         ${taxAmt > 0 ? `
-          <div class="row"><span>CGST ${halfGstPct ? `(${halfGstPct}%)` : ""}:</span><span>${fmt(cgstAmt)}</span></div>
-          <div class="row"><span>SGST ${halfGstPct ? `(${halfGstPct}%)` : ""}:</span><span>${fmt(sgstAmt)}</span></div>
+          <div class="row"><span>CGST ${halfGstPct ? `(${halfGstPct}%)` : ""}</span><span>₹${cgstAmt.toFixed(2)}</span></div>
+          <div class="row"><span>SGST ${halfGstPct ? `(${halfGstPct}%)` : ""}</span><span>₹${sgstAmt.toFixed(2)}</span></div>
         ` : ""}
-        <div class="total"><span>TOTAL:</span><span>${fmt(totalAmt)}</span></div>
-
-        <div class="center" style="margin-top:14px;font-size:11px;font-weight:700">
-          <div>THANK YOU. VISIT AGAIN.</div>
-          <div>${isReprint ? "DUPLICATE COPY" : "THANK YOU"}</div>
-          <div style="font-size:9px;font-weight:400;margin-top:4px;color:#555">Powered by College Crave POS</div>
+        ${Math.abs(roundOff) >= 0.01 ? `<div class="row"><span>Round Off</span><span>${roundOff >= 0 ? "+" : ""}₹${roundOff.toFixed(2)}</span></div>` : ""}
+        <div class="solid"></div>
+        <div class="grand"><span>GRAND TOTAL</span><span>₹${totalAmt.toFixed(2)}</span></div>
+        <div class="solid"></div>
+        <div class="row"><span>Paid (${String(ord.paymentMethod || "PENDING").toUpperCase()})</span><span>₹${paidAmt.toFixed(2)}</span></div>
+        ${balanceDue > 0.01 ? `<div class="row bold"><span>Balance Due</span><span>₹${balanceDue.toFixed(2)}</span></div>` : ""}
+        <div class="line"></div>
+        <div class="center" style="margin-top:6px">
+          <div class="bold">Thank you for dining with us!</div>
+          <div>Visit Again • Subject to Local Jurisdiction</div>
+          <div style="font-size:9px;margin-top:3px">Powered by College Crave POS</div>
         </div>
       </body></html>`);
     win.document.close();
