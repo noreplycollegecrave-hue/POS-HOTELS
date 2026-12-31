@@ -24,7 +24,10 @@ const qrImgUrl = (targetUrl, size = 260) =>
 export default function QrManagerView({ hotel, orders = [], onRefresh }) {
   const [qrCodes, setQrCodes] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [dbTables, setDbTables] = useState([]);
+  const [dbRooms, setDbRooms] = useState([]);
   const [type, setType] = useState("table");
+  const [selectedResourceId, setSelectedResourceId] = useState("");
   const [label, setLabel] = useState("");
   const [section, setSection] = useState("");
   const [creating, setCreating] = useState(false);
@@ -38,16 +41,20 @@ export default function QrManagerView({ hotel, orders = [], onRefresh }) {
 
   const load = useCallback(async () => {
     try {
-      const [qRes, rRes, aRes, sRes] = await Promise.all([
+      const [qRes, rRes, aRes, sRes, tRes, rmRes] = await Promise.all([
         hotelApi.get("/qr-codes"),
         hotelApi.get("/service-requests"),
         hotelApi.get("/qr-analytics"),
         hotelApi.get("/qr-settings"),
+        hotelApi.get("/tables"),
+        hotelApi.get("/pms/rooms"),
       ]);
       setQrCodes(qRes.data?.data?.qrCodes || []);
       setRequests(rRes.data?.data?.requests || []);
       setAnalytics(aRes.data?.data || null);
       setQrSettings((prev) => prev || sRes.data?.data?.settings || null);
+      setDbTables(tRes.data?.data?.tables || []);
+      setDbRooms(rmRes.data?.data?.rooms || []);
     } catch {}
   }, []);
 
@@ -55,8 +62,9 @@ export default function QrManagerView({ hotel, orders = [], onRefresh }) {
     e.preventDefault();
     setCreating(true);
     try {
-      const res = await hotelApi.post("/qr-codes/bulk", bulkForm);
-      toast.success(`Generated ${res.data?.data?.count || 0} QR codes!`);
+      const res = await hotelApi.post("/qr-codes/bulk", { type: bulkForm.type });
+      const { count = 0, skippedExisting = 0 } = res.data?.data || {};
+      toast.success(`Generated ${count} new QR(s)${skippedExisting ? ` (${skippedExisting} already existed)` : ""}!`);
       setQrTab("qrs");
       load();
     } catch (err) {
@@ -111,10 +119,21 @@ export default function QrManagerView({ hotel, orders = [], onRefresh }) {
 
   const handleCreate = async (e) => {
     e.preventDefault();
-    if (!label.trim() || creating) return;
+    const list = type === "room" ? dbRooms : dbTables;
+    const chosen = list.find((item) => item.id === selectedResourceId);
+    if (!chosen || creating) {
+      return toast.error(`Please select an existing ${type === "room" ? "Room" : "Table"} from your database.`);
+    }
+    const chosenLabel = type === "room" ? chosen.roomNumber : chosen.name || chosen.tableNumber;
     setCreating(true);
     try {
-      await hotelApi.post("/qr-codes", { type, label: label.trim(), section: section.trim() });
+      await hotelApi.post("/qr-codes", {
+        type,
+        resourceId: chosen.id,
+        label: chosenLabel,
+        section: section.trim() || chosen.floor || chosen.section || "",
+      });
+      setSelectedResourceId("");
       setLabel("");
       setSection("");
       toast.success(`${type === "room" ? "Room" : "Table"} QR created!`);
@@ -245,17 +264,18 @@ export default function QrManagerView({ hotel, orders = [], onRefresh }) {
       </div>
 
       {qrTab === "bulk" && (
-        <form onSubmit={handleBulkCreate} className="bg-white rounded-2xl border border-orange-200 p-4 grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
-          <select value={bulkForm.type} onChange={(e) => setBulkForm({ ...bulkForm, type: e.target.value })} className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold">
-            <option value="table">Tables</option>
-            <option value="room">Rooms</option>
-          </select>
-          <input type="number" min={1} placeholder="Start #" value={bulkForm.startNum} onChange={(e) => setBulkForm({ ...bulkForm, startNum: Number(e.target.value) })} className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold" />
-          <input type="number" min={1} placeholder="End #" value={bulkForm.endNum} onChange={(e) => setBulkForm({ ...bulkForm, endNum: Number(e.target.value) })} className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold" />
-          <input placeholder="Floor (e.g. Ground)" value={bulkForm.floor} onChange={(e) => setBulkForm({ ...bulkForm, floor: e.target.value })} className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" />
-          <button type="submit" disabled={creating} className="py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold cursor-pointer">
-            {creating ? "Generating..." : "Bulk Create"}
+        <form onSubmit={handleBulkCreate} className="bg-white rounded-2xl border border-orange-200 p-4 flex flex-wrap items-end gap-3">
+          <div className="min-w-[160px]">
+            <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">Generate For Existing DB</label>
+            <select value={bulkForm.type} onChange={(e) => setBulkForm({ ...bulkForm, type: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold">
+              <option value="table">All Tables ({dbTables.length} in DB)</option>
+              <option value="room">All Rooms ({dbRooms.length} in DB)</option>
+            </select>
+          </div>
+          <button type="submit" disabled={creating} className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold cursor-pointer">
+            {creating ? "Generating..." : "Generate Missing QRs"}
           </button>
+          <p className="text-[11px] text-slate-500 w-full">Only creates QR codes for tables/rooms that already exist in your database (skips duplicates).</p>
         </form>
       )}
 
@@ -328,28 +348,50 @@ export default function QrManagerView({ hotel, orders = [], onRefresh }) {
         </div>
       )}
 
-      {/* Create New Table / Room QR */}
+      {/* Create New Table / Room QR (Strictly from Existing DB Records) */}
       <form onSubmit={handleCreate} className="bg-white rounded-2xl border border-orange-200 p-4 grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
         <div>
           <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">QR Type</label>
           <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
-            <button type="button" onClick={() => setType("table")} className={`py-1.5 rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer ${type === "table" ? "bg-orange-600 text-white" : "text-slate-600"}`}>
+            <button type="button" onClick={() => { setType("table"); setSelectedResourceId(""); }} className={`py-1.5 rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer ${type === "table" ? "bg-orange-600 text-white" : "text-slate-600"}`}>
               <UtensilsCrossed className="w-3 h-3" /> Table
             </button>
-            <button type="button" onClick={() => setType("room")} className={`py-1.5 rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer ${type === "room" ? "bg-orange-600 text-white" : "text-slate-600"}`}>
+            <button type="button" onClick={() => { setType("room"); setSelectedResourceId(""); }} className={`py-1.5 rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer ${type === "room" ? "bg-orange-600 text-white" : "text-slate-600"}`}>
               <BedDouble className="w-3 h-3" /> Room
             </button>
           </div>
         </div>
         <div>
-          <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">{type === "room" ? "Room Number *" : "Table Number *"}</label>
-          <input required value={label} onChange={(e) => setLabel(e.target.value)} placeholder={type === "room" ? "e.g. 101" : "e.g. T1"} className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold" />
+          <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+            {type === "room" ? `Select Room (${dbRooms.length})` : `Select Table (${dbTables.length})`} *
+          </label>
+          <select
+            required
+            value={selectedResourceId}
+            onChange={(e) => setSelectedResourceId(e.target.value)}
+            className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold"
+          >
+            <option value="">
+              {(type === "room" ? dbRooms : dbTables).length === 0
+                ? `No ${type}s in DB — add in ${type === "room" ? "Hotel Rooms" : "Tables & Floor"}`
+                : `-- Choose existing ${type} --`}
+            </option>
+            {(type === "room" ? dbRooms : dbTables).map((item) => {
+              const name = type === "room" ? `Room ${item.roomNumber}` : item.name || item.tableNumber;
+              const floor = item.floor || item.section || "";
+              return (
+                <option key={item.id} value={item.id}>
+                  {name}{floor ? ` (${floor})` : ""}
+                </option>
+              );
+            })}
+          </select>
         </div>
         <div>
           <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">Floor / Section (optional)</label>
-          <input value={section} onChange={(e) => setSection(e.target.value)} placeholder={type === "room" ? "1st Floor / Deluxe" : "AC Hall / Rooftop"} className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" />
+          <input value={section} onChange={(e) => setSection(e.target.value)} placeholder={type === "room" ? "Auto from room" : "Auto from table"} className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" />
         </div>
-        <button type="submit" disabled={creating} className="py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer">
+        <button type="submit" disabled={creating || !selectedResourceId} className="py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer">
           <Plus className="w-4 h-4" /> {creating ? "Generating..." : "Generate QR"}
         </button>
       </form>
