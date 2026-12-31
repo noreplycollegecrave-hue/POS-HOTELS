@@ -5,10 +5,12 @@ import { useParams, useRouter } from "next/navigation";
 import { Loader2, ShieldAlert } from "lucide-react";
 import { hotelApi } from "@/lib/hotelApi";
 import { getHotelToken } from "@/lib/hotelAuth";
+import HotelPosDashboard from "@/app/page";
 
 export default function HotelSlugPortalPage() {
   const { slug } = useParams();
   const router = useRouter();
+  const [allowed, setAllowed] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export default function HotelSlugPortalPage() {
           if (typeof window !== "undefined") {
             sessionStorage.setItem("activeHotelSlug", me?.hotel?.slug || me?.hotel?.id || target);
           }
-          router.replace("/");
+          if (active) setAllowed(true);
           return;
         }
         if (active) {
@@ -45,6 +47,10 @@ export default function HotelSlugPortalPage() {
       active = false;
     };
   }, [slug, router]);
+
+  if (allowed) {
+    return <HotelPosDashboard />;
+  }
 
   if (error) {
     return (

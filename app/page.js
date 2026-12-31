@@ -172,6 +172,12 @@ export default function HotelPosDashboard() {
       }
       setUser(meData.user);
       setHotel(meData.hotel);
+      if (typeof window !== "undefined" && meData.hotel) {
+        const portalSlug = meData.hotel.slug || meData.hotel.id;
+        if (portalSlug && window.location.pathname === "/") {
+          window.history.replaceState(null, "", `/${portalSlug}`);
+        }
+      }
       if (meData.features && typeof meData.features === "object") {
         setFeatures(meData.features);
         const f = meData.features;
