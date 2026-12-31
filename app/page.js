@@ -40,6 +40,7 @@ import {
   Menu,
   X,
   Flame,
+  FlaskConical,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { hotelApi } from "@/lib/hotelApi";
@@ -62,6 +63,7 @@ import TablesAndFloorView from "@/components/TablesAndFloorView";
 import MenuManagementView from "@/components/MenuManagementView";
 import KitchenManagementView from "@/components/KitchenManagementView";
 import InventoryManagementView from "@/components/InventoryManagementView";
+import RecipeCostingView from "@/components/RecipeCostingView";
 import {
   StaffManagementView,
   PayrollView,
@@ -356,6 +358,7 @@ export default function HotelPosDashboard() {
       items: [
         { id: "menu", label: "Menu & Stock", icon: UtensilsCrossed, show: true },
         { id: "inventory", label: "Inventory", icon: Boxes, show: isFeatureOn("inventory") },
+        { id: "recipes", label: "Recipe & Costing", icon: FlaskConical, show: isFeatureOn("inventory") },
       ],
     },
     {
@@ -581,6 +584,7 @@ export default function HotelPosDashboard() {
         {tab === "dashboard" && <RmsDashboardView data={dashboard} onRefresh={loadAll} />}
         {tab === "tables" && <TablesAndFloorView />}
         {tab === "inventory" && <InventoryManagementView />}
+        {tab === "recipes" && <RecipeCostingView />}
         {tab === "expenses" && <ExpensesView />}
         {tab === "shifts" && <ShiftsView />}
         {tab === "crm" && <CustomersCrmView />}
