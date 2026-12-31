@@ -232,9 +232,17 @@ export default function OrderManagementView({ orders = [], onRefresh }) {
                         </span>
                         <span className="font-mono font-black text-slate-900">#{o.orderNumber}</span>
                       </div>
-                      <p className="text-slate-500 mt-1">
+                      <p className="text-slate-600 mt-1 flex flex-wrap items-center gap-1.5">
                         <b>{o.guestName || "Guest"}</b>
-                        {o.roomOrTable ? ` • ${o.roomOrTable}` : ""} • {String(o.orderType || "dine_in").replace(/_/g, " ")}
+                        {o.maskedPhone && <span className="text-[10px] font-mono text-slate-400">({o.maskedPhone})</span>}
+                        <span className="px-1.5 py-0.5 rounded bg-orange-50 border border-orange-200 text-orange-700 font-black text-[9px] uppercase">
+                          {o.orderType === "room_service" ? "ROOM QR" : o.orderType === "qr" ? "TABLE QR" : String(o.orderType || "dine_in").replace(/_/g, " ")}
+                        </span>
+                        {o.roomOrTable && (
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-black text-[10px]">
+                            {o.roomOrTable}
+                          </span>
+                        )}
                       </p>
                     </div>
                     <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
@@ -261,13 +269,32 @@ export default function OrderManagementView({ orders = [], onRefresh }) {
 
                   <div className="border-y border-slate-100 py-2 space-y-1 max-h-28 overflow-y-auto">
                     {(o.items || []).map((i, lineIdx) => (
-                      <p key={lineIdx} className="font-semibold text-slate-800">{i.quantity}x {i.name}</p>
+                      <p key={lineIdx} className="font-semibold text-slate-800">
+                        {i.quantity}x {i.name}
+                        {i.note && <span className="block text-[10px] text-amber-700 font-bold pl-3">Note: {i.note}</span>}
+                      </p>
                     ))}
                   </div>
 
+                  {o.note && (
+                    <div className="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
+                      📝 Instruction: <span className="font-semibold">{o.note}</span>
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between font-bold">
                     <span className="uppercase text-slate-500 text-[10px]">{o.paymentMethod} • {o.paymentStatus}</span>
-                    <span className="text-sm font-black text-slate-900">₹{o.totalAmount}</span>
+                    <span className="text-sm font-black text-slate-900">
+                      ₹{Number(
+                        o.totalAmount ??
+                          o.total ??
+                          o.subtotal ??
+                          (o.items || []).reduce(
+                            (s, i) => s + Number(i.lineTotal ?? Number(i.price || 0) * Number(i.quantity || 1)),
+                            0
+                          )
+                      ).toFixed(2)}
+                    </span>
                   </div>
 
                   {!["cancelled", "completed"].includes(o.status) && (
