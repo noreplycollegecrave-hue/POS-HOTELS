@@ -26,6 +26,7 @@ import {
   WifiOff,
   XCircle,
   UserCog,
+  Store,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { hotelApi } from "@/lib/hotelApi";
@@ -40,6 +41,7 @@ import {
   AuditTrailView,
 } from "@/components/RmsOperationsViews";
 import AccountSecurityView from "@/components/AccountSecurityView";
+import OutletsManagerView from "@/components/OutletsManagerView";
 
 export default function HotelPosDashboard() {
   const router = useRouter();
@@ -267,6 +269,7 @@ export default function HotelPosDashboard() {
     { id: "shifts", label: "Cash & Shifts", icon: Banknote },
     { id: "crm", label: "Customers CRM", icon: Users },
     { id: "audit", label: "Anti-Theft Log", icon: ShieldAlert },
+    { id: "outlets", label: "Outlets", icon: Store },
     { id: "account", label: "Account & Security", icon: UserCog },
     { id: "settings", label: "Settings", icon: Settings },
   ];
@@ -329,6 +332,7 @@ export default function HotelPosDashboard() {
         {tab === "shifts" && <ShiftsView />}
         {tab === "crm" && <CustomersCrmView />}
         {tab === "audit" && <AuditTrailView />}
+        {tab === "outlets" && <OutletsManagerView />}
         {tab === "account" && <AccountSecurityView user={user} onUserUpdated={(u) => setUser(u)} />}
 
         {tab === "pos" && (
