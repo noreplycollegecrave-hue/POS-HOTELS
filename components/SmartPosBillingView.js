@@ -285,13 +285,27 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
         </tr>`;
       })
       .join("");
+    const totalQty = (ord.items || []).reduce((s, i) => s + Number(i.quantity || 1), 0);
     const totalAmt = getOrderTotal(ord);
-    const subAmt = Number(ord.subtotal || totalAmt);
-    const taxAmt = Number(ord.taxAmount || 0);
+    const subAmt = Number(ord.subtotal || (ord.items || []).reduce((s, i) => s + Number(i.lineTotal ?? Number(i.price || 0) * Number(i.quantity || 1)), 0));
     const discAmt = Number(ord.discountAmount || 0);
-    const chargeAmt = Number(ord.customCharges || 0) + Number(ord.packagingCharges || 0) + Number(ord.deliveryCharges || 0);
+    const pkgAmt = Number(ord.packagingCharges || 0);
+    const delAmt = Number(ord.deliveryCharges || 0);
+    const customAmt = Number(ord.customCharges || 0);
+    const taxableAmt = Math.max(0, subAmt - discAmt);
+    const taxAmt = Number(ord.taxAmount || 0);
+    const cgstAmt = Number(ord.cgstAmount ?? taxAmt / 2);
+    const sgstAmt = Number(ord.sgstAmount ?? taxAmt / 2);
+    const gstPct = Number(ord.taxPercent || (taxableAmt > 0 && taxAmt > 0 ? Math.round((taxAmt / taxableAmt) * 1000) / 10 : 0));
+    const halfGstPct = gstPct > 0 ? (gstPct / 2).toFixed(gstPct % 2 === 0 ? 0 : 1) : "";
+    const preRoundTotal = taxableAmt + pkgAmt + delAmt + customAmt + taxAmt;
+    const roundOff = Math.round((totalAmt - preRoundTotal) * 100) / 100;
+    const paidAmt = Number(ord.paidAmount ?? (String(ord.paymentStatus || "").toLowerCase() === "paid" ? totalAmt : 0));
+    const balanceDue = Math.max(0, totalAmt - paidAmt);
     const isPaid = String(ord.paymentStatus || "").toLowerCase() === "paid";
     const dt = ord.createdAt ? new Date(ord.createdAt).toLocaleString("en-IN") : new Date().toLocaleString("en-IN");
+    const outletLine = ord.outletName || hotel?.outletName || "";
+    const sourceLabel = ord.orderType === "room_service" ? "ROOM QR" : ord.orderType === "qr" ? "TABLE QR" : String(ord.orderType || "DINE-IN").toUpperCase().replace(/_/g, " ");
 
     win.document.write(`<!doctype html><html><head><title>Bill #${ord.orderNumber || ""}</title>
       <style>
@@ -299,45 +313,57 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
         body { font-family: 'Courier New', Courier, monospace; width: 72mm; margin: 0 auto; padding: 6px; font-size: 11px; color: #000; }
         .center { text-align: center; }
         .bold { font-weight: 700; }
-        .line { border-top: 1px dashed #000; margin: 6px 0; }
-        .solid { border-top: 1.5px solid #000; margin: 6px 0; }
-        table { width: 100%; border-collapse: collapse; font-size: 11px; }
-        th { border-bottom: 1px dashed #000; padding: 3px 0; font-size: 10px; }
+        .line { border-top: 1px dashed #000; margin: 5px 0; }
+        .solid { border-top: 1.5px solid #000; margin: 5px 0; }
+        table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+        th { border-bottom: 1px dashed #000; padding: 3px 0; font-size: 9.5px; }
         .row { display: flex; justify-content: space-between; margin: 2px 0; }
         .grand { display: flex; justify-content: space-between; font-size: 14px; font-weight: 900; margin: 4px 0; }
-        .badge { display: inline-block; border: 1px solid #000; padding: 1px 6px; font-size: 10px; font-weight: 700; margin-top: 4px; }
+        .badge { display: inline-block; border: 1px solid #000; padding: 1px 6px; font-size: 9.5px; font-weight: 700; margin-top: 4px; }
       </style></head>
       <body onload="setTimeout(function(){window.print();},150)">
         <div class="center">
           <div class="bold" style="font-size:15px">${(hotel?.name || "College Crave POS").toUpperCase()}</div>
-          ${hotel?.address ? `<div>${hotel.address}${hotel?.city ? `, ${hotel.city}` : ""}</div>` : ""}
+          ${outletLine && outletLine !== hotel?.name ? `<div class="bold" style="font-size:11px">Outlet: ${outletLine}</div>` : ""}
+          ${hotel?.address ? `<div>${hotel.address}${hotel?.city ? `, ${hotel.city}` : ""}${hotel?.state ? `, ${hotel.state}` : ""}${hotel?.pincode ? ` - ${hotel.pincode}` : ""}</div>` : ""}
           ${hotel?.phone ? `<div>Ph: +${hotel.phone}</div>` : ""}
-          ${hotel?.gstNumber ? `<div>GSTIN: ${hotel.gstNumber}</div>` : ""}
+          ${hotel?.email ? `<div>${hotel.email}</div>` : ""}
+          ${hotel?.gstNumber ? `<div class="bold">GSTIN: ${hotel.gstNumber}</div>` : ""}
           ${hotel?.fssaiNumber ? `<div>FSSAI: ${hotel.fssaiNumber}</div>` : ""}
-          <div class="badge">${isPaid ? (isReprint ? "DUPLICATE PAID RECEIPT" : "TAX INVOICE - PAID") : "BILL - UNPAID"}</div>
+          <div class="badge">${isPaid ? (isReprint ? "DUPLICATE PAID RECEIPT" : "TAX INVOICE - PAID") : "PROFORMA BILL - UNPAID"}</div>
         </div>
         <div class="line"></div>
-        <div class="row"><span>Bill #: <b>${ord.orderNumber || "-"}</b></span><span>${ord.orderType ? String(ord.orderType).toUpperCase().replace(/_/g, " ") : ""}</span></div>
+        <div class="row"><span>Bill #: <b>${ord.orderNumber || "-"}</b></span><span><b>${sourceLabel}</b></span></div>
         <div class="row"><span>Date: ${dt}</span></div>
         ${ord.roomOrTable ? `<div class="row"><span><b>Table/Room:</b></span><span><b>${ord.roomOrTable}</b></span></div>` : ""}
         <div class="row"><span>Guest: ${ord.guestName || "Guest"}</span><span>${ord.maskedPhone || ""}</span></div>
+        ${ord.cashierName ? `<div class="row"><span>Cashier: ${ord.cashierName}</span></div>` : ""}
         <div class="line"></div>
         <table>
           <thead><tr><th style="text-align:left">ITEM</th><th style="text-align:center">QTY</th><th style="text-align:right">RATE</th><th style="text-align:right">AMT</th></tr></thead>
           <tbody>${itemsHtml}</tbody>
         </table>
         <div class="line"></div>
-        <div class="row"><span>Subtotal</span><span>₹${subAmt.toFixed(2)}</span></div>
+        <div class="row"><span>Items: ${(ord.items || []).length} | Qty: ${totalQty}</span><span>Subtotal: <b>₹${subAmt.toFixed(2)}</b></span></div>
         ${discAmt > 0 ? `<div class="row"><span>Discount</span><span>-₹${discAmt.toFixed(2)}</span></div>` : ""}
-        ${chargeAmt > 0 ? `<div class="row"><span>Charges</span><span>₹${chargeAmt.toFixed(2)}</span></div>` : ""}
-        ${taxAmt > 0 ? `<div class="row"><span>GST / Tax</span><span>₹${taxAmt.toFixed(2)}</span></div>` : ""}
+        <div class="row"><span>Taxable Value</span><span>₹${taxableAmt.toFixed(2)}</span></div>
+        ${pkgAmt > 0 ? `<div class="row"><span>Packaging Charge</span><span>₹${pkgAmt.toFixed(2)}</span></div>` : ""}
+        ${delAmt > 0 ? `<div class="row"><span>Delivery Charge</span><span>₹${delAmt.toFixed(2)}</span></div>` : ""}
+        ${customAmt > 0 ? `<div class="row"><span>Service / Other Charge</span><span>₹${customAmt.toFixed(2)}</span></div>` : ""}
+        ${taxAmt > 0 ? `
+          <div class="row"><span>CGST ${halfGstPct ? `(${halfGstPct}%)` : ""}</span><span>₹${cgstAmt.toFixed(2)}</span></div>
+          <div class="row"><span>SGST ${halfGstPct ? `(${halfGstPct}%)` : ""}</span><span>₹${sgstAmt.toFixed(2)}</span></div>
+        ` : ""}
+        ${Math.abs(roundOff) >= 0.01 ? `<div class="row"><span>Round Off</span><span>${roundOff >= 0 ? "+" : ""}₹${roundOff.toFixed(2)}</span></div>` : ""}
         <div class="solid"></div>
-        <div class="grand"><span>TOTAL</span><span>₹${totalAmt.toFixed(2)}</span></div>
+        <div class="grand"><span>GRAND TOTAL</span><span>₹${totalAmt.toFixed(2)}</span></div>
         <div class="solid"></div>
-        <div class="row"><span>Payment: <b>${String(ord.paymentMethod || "PENDING").toUpperCase()}</b></span><span>Status: <b>${isPaid ? "PAID" : "PENDING"}</b></span></div>
+        <div class="row"><span>Paid (${String(ord.paymentMethod || "PENDING").toUpperCase()})</span><span>₹${paidAmt.toFixed(2)}</span></div>
+        ${balanceDue > 0.01 ? `<div class="row bold"><span>Balance Due</span><span>₹${balanceDue.toFixed(2)}</span></div>` : ""}
         <div class="line"></div>
         <div class="center" style="margin-top:6px">
-          <div>Thank you for dining with us!</div>
+          <div class="bold">Thank you for dining with us!</div>
+          <div>Visit Again • Subject to Local Jurisdiction</div>
           <div style="font-size:9px;margin-top:3px">Powered by College Crave POS</div>
         </div>
       </body></html>`);
