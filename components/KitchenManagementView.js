@@ -33,7 +33,7 @@ const DEFAULT_CFG = {
   kdsFontSize: "normal",
 };
 
-export default function KitchenManagementView({ orders = [], onRefresh }) {
+export default function KitchenManagementView({ orders = [], hotel = null, onRefresh }) {
   const [subView, setSubView] = useState("live"); // live | stations | config
   const [cfg, setCfg] = useState(DEFAULT_CFG);
   const [saving, setSaving] = useState(false);
@@ -239,11 +239,11 @@ export default function KitchenManagementView({ orders = [], onRefresh }) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => printThermalKot(o, { kotPrefix: cfg.kotPrefix })}
-                      title="Print Thermal KOT"
+                      onClick={() => printThermalKot(o, { hotel })}
+                      title="Print Thermal Bill / KOT"
                       className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <Printer className="w-3.5 h-3.5 text-orange-400" /> KOT
+                      <Printer className="w-3.5 h-3.5 text-orange-400" /> Print
                     </button>
                   </div>
                 </div>

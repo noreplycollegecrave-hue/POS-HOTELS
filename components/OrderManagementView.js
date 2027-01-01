@@ -33,7 +33,7 @@ const ORDER_TYPES = [
 
 const STEPS = ["pending", "confirmed", "preparing", "ready", "completed"];
 
-export default function OrderManagementView({ orders = [], onRefresh }) {
+export default function OrderManagementView({ orders = [], hotel = null, onRefresh }) {
   const [viewMode, setViewMode] = useState("live"); // live | history | tokens
   const [typeFilter, setTypeFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -323,11 +323,11 @@ export default function OrderManagementView({ orders = [], onRefresh }) {
                       )}
                       <button
                         type="button"
-                        onClick={() => printThermalKot(o)}
-                        title="Print Thermal KOT (80mm)"
+                        onClick={() => printThermalKot(o, { hotel })}
+                        title="Print Thermal Bill / KOT"
                         className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Printer className="w-3.5 h-3.5 text-orange-400" /> KOT
+                        <Printer className="w-3.5 h-3.5 text-orange-400" /> Print
                       </button>
                       <button onClick={() => setEditingOrder({ id: o.id, orderNumber: o.orderNumber, status: o.status, note: o.note || "" })} className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer" title="Modify Order">
                         <Edit3 className="w-3.5 h-3.5" />

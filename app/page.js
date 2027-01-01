@@ -736,10 +736,10 @@ export default function HotelPosDashboard() {
         )}
 
         {tab === "orders" && (
-          <OrderManagementView orders={orders} onRefresh={loadAll} />
+          <OrderManagementView orders={orders} hotel={hotel} onRefresh={loadAll} />
         )}
         {tab === "kitchen" && (
-          <KitchenManagementView orders={orders} onRefresh={loadAll} />
+          <KitchenManagementView orders={orders} hotel={hotel} onRefresh={loadAll} />
         )}
 
         {tab === "menu" && (
