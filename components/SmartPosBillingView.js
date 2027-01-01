@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import { hotelApi } from "@/lib/hotelApi";
 import { printThermalKot } from "@/lib/printKot";
+import ThermalPrinterBar from "@/components/ThermalPrinterBar";
+import { getPrinterStatus, sendRawEscPos, buildEscPosBillBytes } from "@/lib/thermalPrinter";
 
 const HELD_KEY = "hotel_pos_held_bills";
 const OFFLINE_KEY = "hotel_offline_orders";
@@ -285,8 +287,18 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
     }
   };
 
-  const printThermalReceipt = (ord, isReprint = false) => {
+  const printThermalReceipt = async (ord, isReprint = false) => {
     if (!ord) return;
+    const pStatus = getPrinterStatus();
+    if (pStatus.connected) {
+      try {
+        await sendRawEscPos(buildEscPosBillBytes(ord, hotel, getOrderTotal(ord)));
+        toast.success(`Bill printed on ${pStatus.name}!`);
+        return;
+      } catch (err) {
+        toast.error(`Direct print failed (${err.message}), opening system print...`);
+      }
+    }
     const win = window.open("", "_blank", "width=340,height=600");
     if (!win) {
       toast.error("Please allow popups to print the thermal bill.");
@@ -405,7 +417,7 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
 
   return (
     <div className="space-y-4">
-      {/* Top Bar: Search + Held Bills + Offline Queue */}
+      {/* Top Bar: Search + Printer Status + Held Bills + Offline Queue */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -416,6 +428,7 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
             className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20"
           />
         </div>
+        <ThermalPrinterBar />
         {offlineQueue.length > 0 && (
           <button
             onClick={syncOfflineOrders}

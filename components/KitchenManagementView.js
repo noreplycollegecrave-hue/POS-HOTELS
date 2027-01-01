@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { hotelApi } from "@/lib/hotelApi";
 import { printThermalKot } from "@/lib/printKot";
+import ThermalPrinterBar from "@/components/ThermalPrinterBar";
 
 const DEFAULT_CFG = {
   stations: [
@@ -131,6 +132,7 @@ export default function KitchenManagementView({ orders = [], onRefresh }) {
           <p className="text-slate-500">Stations, KOT printers, chef assignment, prep timers &amp; delayed order alerts.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <ThermalPrinterBar />
           <div className="inline-flex p-1 rounded-xl bg-slate-100 gap-1">
             {[
               { id: "live", label: `Live KDS (${liveOrders.length})` },
