@@ -42,8 +42,31 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
   const [cart, setCart] = useState({});
   const [orderType, setOrderType] = useState("dine_in");
   const [roomOrTable, setRoomOrTable] = useState("");
+  const [dbTables, setDbTables] = useState([]);
+  const [dbRooms, setDbRooms] = useState([]);
   const [guestName, setGuestName] = useState("Guest");
   const [guestPhone, setGuestPhone] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const loadResources = async () => {
+      try {
+        const [tRes, rRes] = await Promise.all([
+          hotelApi.get("/tables").catch(() => null),
+          hotelApi.get("/pms/rooms").catch(() => null),
+        ]);
+        if (!active) return;
+        const tbls = tRes?.data?.data?.tables || tRes?.data?.tables || [];
+        const rms = rRes?.data?.data?.rooms || rRes?.data?.rooms || [];
+        setDbTables(Array.isArray(tbls) ? tbls : []);
+        setDbRooms(Array.isArray(rms) ? rms : []);
+      } catch {}
+    };
+    loadResources();
+    return () => {
+      active = false;
+    };
+  }, [hotel?.id]);
 
   // Billing adjustments
   const [discountType, setDiscountType] = useState("flat"); // flat | percent
@@ -553,14 +576,56 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
 
           <div className="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
             {[{ id: "dine_in", l: "Dine-in" }, { id: "takeaway", l: "Takeaway" }, { id: "room_service", l: "Room" }].map((t) => (
-              <button key={t.id} onClick={() => setOrderType(t.id)} className={`py-1.5 rounded-xl border cursor-pointer ${orderType === t.id ? "bg-orange-600 border-orange-600 text-white" : "bg-slate-50 text-slate-600 border-slate-200"}`}>
+              <button
+                key={t.id}
+                onClick={() => {
+                  setOrderType(t.id);
+                  setRoomOrTable("");
+                }}
+                className={`py-1.5 rounded-xl border cursor-pointer ${orderType === t.id ? "bg-orange-600 border-orange-600 text-white" : "bg-slate-50 text-slate-600 border-slate-200"}`}
+              >
                 {t.l}
               </button>
             ))}
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <input value={roomOrTable} onChange={(e) => setRoomOrTable(e.target.value)} placeholder="Table / Room #" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          <div className={`grid gap-2 ${orderType === "takeaway" ? "grid-cols-1" : "grid-cols-2"}`}>
+            {orderType === "dine_in" && (
+              <select
+                value={roomOrTable}
+                onChange={(e) => setRoomOrTable(e.target.value)}
+                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800"
+              >
+                <option value="">-- Select Table --</option>
+                {dbTables.map((t) => {
+                  const lbl = String(t.label || t.name || t.tableNumber || "").trim();
+                  if (!lbl) return null;
+                  return (
+                    <option key={t.id || lbl} value={lbl}>
+                      {lbl}{t.floor ? ` (${t.floor})` : ""}
+                    </option>
+                  );
+                })}
+              </select>
+            )}
+            {orderType === "room_service" && (
+              <select
+                value={roomOrTable}
+                onChange={(e) => setRoomOrTable(e.target.value)}
+                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800"
+              >
+                <option value="">-- Select Room --</option>
+                {dbRooms.map((r) => {
+                  const num = String(r.roomNumber || "").trim();
+                  if (!num) return null;
+                  return (
+                    <option key={r.id || num} value={`Room ${num}`}>
+                      Room {num}{r.floor ? ` (Floor ${r.floor})` : ""}
+                    </option>
+                  );
+                })}
+              </select>
+            )}
             <input value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder="Guest name" className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
           </div>
           <input value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} placeholder="Customer WhatsApp (optional, for WA invoice)" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono" />
