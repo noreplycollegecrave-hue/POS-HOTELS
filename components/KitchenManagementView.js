@@ -16,6 +16,7 @@ import {
   Monitor,
 } from "lucide-react";
 import { hotelApi } from "@/lib/hotelApi";
+import { printThermalKot } from "@/lib/printKot";
 
 const DEFAULT_CFG = {
   stations: [
@@ -233,6 +234,14 @@ export default function KitchenManagementView({ orders = [], onRefresh }) {
                     )}
                     <button onClick={() => updateOrderStatus(o.id, "ready")} className="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
                       <CheckCircle2 className="w-3.5 h-3.5" /> Mark Ready
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => printThermalKot(o, { kotPrefix: cfg.kotPrefix })}
+                      title="Print Thermal KOT"
+                      className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5 text-orange-400" /> KOT
                     </button>
                   </div>
                 </div>

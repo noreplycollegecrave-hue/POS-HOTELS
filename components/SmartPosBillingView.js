@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { hotelApi } from "@/lib/hotelApi";
+import { printThermalKot } from "@/lib/printKot";
 
 const HELD_KEY = "hotel_pos_held_bills";
 const OFFLINE_KEY = "hotel_offline_orders";
@@ -504,6 +505,9 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
                       <button onClick={() => setReceipt({ order: o, isReprint: true })} className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer text-[10px]">
                         <Printer className="w-3 h-3" /> Reprint
                       </button>
+                      <button onClick={() => printThermalKot(o, { hotelName: hotel?.name })} title="Print Thermal KOT" className="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold inline-flex items-center gap-1 cursor-pointer text-[10px]">
+                        <Printer className="w-3 h-3 text-orange-400" /> KOT
+                      </button>
                       <button onClick={() => sendWhatsAppInvoice(o)} className="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold inline-flex items-center gap-1 cursor-pointer text-[10px]">
                         <MessageCircle className="w-3 h-3" /> WA
                       </button>
@@ -657,9 +661,12 @@ export default function SmartPosBillingView({ hotel, menu = [], orders = [], onR
               <span>Total</span>
               <span>{inr(getOrderTotal(receipt.order))}</span>
             </div>
-            <div className="grid grid-cols-2 gap-2 pt-2">
+            <div className="grid grid-cols-3 gap-2 pt-2">
               <button onClick={() => printThermalReceipt(receipt.order, receipt.isReprint)} className="py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
-                <Printer className="w-3.5 h-3.5" /> Print
+                <Printer className="w-3.5 h-3.5" /> Bill
+              </button>
+              <button onClick={() => printThermalKot(receipt.order, { hotelName: hotel?.name })} className="py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
+                <Printer className="w-3.5 h-3.5 text-orange-400" /> KOT
               </button>
               <button onClick={() => sendWhatsAppInvoice(receipt.order)} className="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
                 <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
