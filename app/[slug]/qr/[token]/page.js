@@ -158,7 +158,16 @@ export default function SecureTokenQrMenuPage() {
 
   const cartItems = Object.values(cart);
   const cartTotal = cartItems.reduce((s, i) => s + Number(i.dineInPrice ?? i.price ?? 0) * i.quantity, 0);
-  const targetLabel = qr ? (qr.type === "room" ? `Room ${qr.label}` : `Table ${qr.label}`) : "";
+  const rawQrLabel = String(qr?.label || "").trim();
+  const targetLabel = qr
+    ? qr.type === "room"
+      ? /^room\b/i.test(rawQrLabel)
+        ? rawQrLabel.replace(/^(room\s+)+/i, "Room ")
+        : `Room ${rawQrLabel}`
+      : /^table\b/i.test(rawQrLabel)
+      ? rawQrLabel.replace(/^(table\s+)+/i, "Table ")
+      : `Table ${rawQrLabel}`
+    : "";
 
   const handleSendOtp = async () => {
     if (!hotel?.id) return;
